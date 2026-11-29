@@ -27,6 +27,21 @@ extends CanvasLayer
 @onready var end_reason: Label = $EndScreen/VBox/EndReason
 @onready var restart_btn: Button = $EndScreen/VBox/RestartButton
 
+const PactCardScript := preload("res://scripts/ui/pact_card.gd")
+
+const WHISPERS: Array[String] = [
+	"No mires detras de ti...",
+	"Tira otra vez...",
+	"La puerta no resistira...",
+	"Tu cordura me pertenece...",
+	"No te levantes de la mesa...",
+	"El Sello exige sangre...",
+	"Escuchas eso en la oscuridad?",
+]
+
+var _whisper_timer: float = 2.0
+var _is_playing_card: bool = false
+
 
 func _ready() -> void:
 	GameEvents.mode_changed.connect(_on_mode_changed)
@@ -47,6 +62,17 @@ func _ready() -> void:
 	restart_btn.pressed.connect(_on_restart_pressed)
 
 	_refresh_all()
+
+
+func _process(delta: float) -> void:
+	if GameState.play_mode == GameState.PlayMode.GAME_OVER:
+		return
+	if GameState.sanity < 40:
+		_whisper_timer -= delta
+		if _whisper_timer <= 0.0:
+			var intensity: float = clamp(float(40 - GameState.sanity) / 40.0, 0.1, 1.0)
+			_whisper_timer = lerpf(3.2, 1.1, intensity)
+			_spawn_whisper(intensity)
 
 
 func _refresh_all() -> void:
@@ -162,12 +188,13 @@ func _rebuild_dice_ui() -> void:
 
 	for i in range(3):
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(145, 62)
+		btn.custom_minimum_size = Vector2(150, 62)
 		if GameState.has_rolled_this_turn and i < GameState.current_roll.size():
 			var face: DiceFaceData = GameState.current_roll[i]
 			var mult_txt := " (+x%.2f)" % face.multiplier_bonus if face.multiplier_bonus > 0.0 else ""
 			btn.text = "Dado %d: [%d]\n%s%s" % [i + 1, face.value, face.tag, mult_txt]
 			btn.tooltip_text = "Clic para re-tirar este dado (-12 Cordura)"
+			btn.modulate = _tag_color(face.tag)
 			btn.pressed.connect(func(): GameState.reroll_die(i))
 		else:
 			btn.text = "Dado %d\n[ ? ]" % (i + 1)
@@ -175,18 +202,62 @@ func _rebuild_dice_ui() -> void:
 		dice_container.add_child(btn)
 
 
+func _tag_color(tag: String) -> Color:
+	match tag:
+		"ECHO":
+			return Color(0.55, 0.92, 1.0)
+		"BLOOD":
+			return Color(1.0, 0.45, 0.48)
+		"CURSED":
+			return Color(0.84, 0.58, 1.0)
+		"GOLD":
+			return Color(1.0, 0.88, 0.45)
+		_:
+			return Color(0.95, 0.92, 0.86)
+
+
 func _rebuild_hand_ui() -> void:
+	if _is_playing_card:
+		return
 	for child in hand_container.get_children():
 		child.queue_free()
 
 	for i in range(GameState.hand_cards.size()):
 		var card: CardData = GameState.hand_cards[i]
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(180, 92)
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.text = "%s (%d Cord.)\n%s" % [card.title, card.cost_sanity, card.description]
-		btn.modulate = card.accent_color.lightened(0.35)
-		btn.disabled = (not GameState.has_rolled_this_turn) or (GameState.sanity < card.cost_sanity)
-		var idx: int = i
-		btn.pressed.connect(func(): GameState.play_card(idx))
-		hand_container.add_child(btn)
+		var playable: bool = GameState.has_rolled_this_turn and (GameState.sanity >= card.cost_sanity)
+		var pact_card := PactCardScript.new()
+		pact_card.setup(card, i, playable)
+		pact_card.card_clicked.connect(_on_pact_card_clicked.bind(pact_card))
+		hand_container.add_child(pact_card)
+		pact_card.animate_deal(float(i) * 0.06)
+
+
+func _on_pact_card_clicked(idx: int, card_node: PanelContainer) -> void:
+	if _is_playing_card:
+		return
+	_is_playing_card = true
+	card_node.play_and_burn()
+	await get_tree().create_timer(0.32).timeout
+	_is_playing_card = false
+	GameState.play_card(idx)
+
+
+func _spawn_whisper(intensity: float) -> void:
+	var lbl := Label.new()
+	lbl.text = WHISPERS[randi() % WHISPERS.size()]
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", randi_range(14, 22))
+	lbl.add_theme_color_override("font_color", Color(0.92, 0.18, 0.22, 0.0))
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	lbl.position = Vector2(
+		randf_range(60.0, max(120.0, vp_size.x - 320.0)),
+		randf_range(95.0, max(160.0, vp_size.y - 290.0))
+	)
+	add_child(lbl)
+
+	var drift := Vector2(randf_range(-18.0, 18.0), randf_range(-24.0, -8.0))
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(lbl, "theme_override_colors/font_color:a", 0.35 + intensity * 0.45, 0.45)
+	tw.tween_property(lbl, "position", lbl.position + drift, 1.8)
+	tw.chain().tween_property(lbl, "theme_override_colors/font_color:a", 0.0, 0.65)
+	tw.chain().tween_callback(lbl.queue_free)

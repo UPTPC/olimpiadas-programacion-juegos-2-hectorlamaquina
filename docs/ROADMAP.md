@@ -26,11 +26,11 @@
 
 ## 3. Próximas Fases (Plan de Ataque)
 
-### Fase 2 — Sensación Táctil y "Juice" en la Mesa (Prioridad Alta)
-- [ ] **Dados 3D físicos sobre la mesa:** Lanzar dados reales con `RigidBody3D` / animación de caída y lectura visual de caras, además de la bandeja rápida en UI.
-- [ ] **Cartas visuales 2D animadas:** Tarjetas con ilustraciones vectoriales/pixel-art propias, efecto de quemado/sangrado al jugarlas y *tween* de entrada/salida.
-- [ ] **Reacciones de La Entidad:** Que sus ojos sigan al jugador, su silueta se acerque al perder Alma y aparezcan susurros visuales cuando la cordura baja de 40%.
-- [ ] **Más sinergias adictivas:** Ampliar el catálogo a 15+ Cartas de Pacto, 8+ Reliquias y más modificaciones permanentes para las caras de los dados (`ECHO`, `BLOOD`, `CURSED`, `GOLD`).
+### Fase 2 — Sensación Táctil y "Juice" en la Mesa (Completada)
+- [x] **Dados 3D físicos sobre la mesa:** Lanzar dados reales con `RigidBody3D` / animación de caída y lectura visual de caras, además de la bandeja rápida en UI.
+- [x] **Cartas visuales 2D animadas:** Tarjetas con ilustraciones vectoriales/pixel-art propias, efecto de quemado/sangrado al jugarlas y *tween* de entrada/salida.
+- [x] **Reacciones de La Entidad:** Que sus ojos sigan al jugador, su silueta se acerque al perder Alma y aparezcan susurros visuales cuando la cordura baja de 40%.
+- [x] **Más sinergias adictivas:** Ampliar el catálogo a 15+ Cartas de Pacto, 8+ Reliquias y más modificaciones permanentes para las caras de los dados (`ECHO`, `BLOOD`, `CURSED`, `GOLD`).
 
 ### Fase 3 — Adicción y Rejugabilidad (Meta-progresión + Terror)
 - [ ] **Tienda / Altar de Fragmentos:** Usar los `Fragmentos` ganados entre partidas para desbloquear mejoras permanentes, nuevas cartas iniciales y reliquias (guardado local en `user://save_data.json`).

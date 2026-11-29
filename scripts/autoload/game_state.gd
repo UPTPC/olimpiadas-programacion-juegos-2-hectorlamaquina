@@ -138,16 +138,43 @@ func play_card(card_index: int) -> bool:
 	var gained: int = resolution["points"]
 	var log_lines: Array[String] = resolution["log"]
 
-	if card.effect_type == "UPGRADE_DIE" and dice_pool.size() > 0:
-		var target_die: Array = dice_pool[randi() % dice_pool.size()]
-		var face: DiceFaceData = target_die[randi() % target_die.size()]
-		face.value += 2
-		face.tag = "CURSED"
-		log_lines.append("Un dado fue tallado: +2 permanente en una cara.")
-
-	if card.effect_type == "HEAL_SANITY":
-		change_sanity(22)
-		log_lines.append("Recuperas +22 de cordura.")
+	match card.effect_type:
+		"UPGRADE_DIE":
+			_carve_random_die_face("CURSED", 2, 0.20, log_lines, "Un dado fue tallado: +2 permanente y CURSED.")
+		"CARVE_GOLD":
+			_carve_random_die_face("GOLD", 1, 0.20, log_lines, "Una cara brilla en oro: +1 valor y GOLD (+0.2x).")
+		"CARVE_BLOOD":
+			_carve_random_die_face("BLOOD", 0, 0.35, log_lines, "Una cara sangra: marcada como BLOOD (+0.35x).")
+		"CARVE_ECHO":
+			_carve_random_die_face("ECHO", 0, 0.50, log_lines, "Una cara resuena: marcada como ECHO (+0.5x).")
+		"HEAL_SANITY":
+			change_sanity(22)
+			log_lines.append("Recuperas +22 de cordura.")
+		"MIRROR_LOWEST":
+			if current_roll.size() > 0:
+				var min_idx: int = 0
+				var max_face: DiceFaceData = current_roll[0]
+				for idx in range(current_roll.size()):
+					var f: DiceFaceData = current_roll[idx]
+					if f.value < (current_roll[min_idx] as DiceFaceData).value:
+						min_idx = idx
+					if f.value > max_face.value:
+						max_face = f
+				var cloned := DiceFaceData.new()
+				cloned.value = max_face.value
+				cloned.tag = (current_roll[min_idx] as DiceFaceData).tag
+				cloned.multiplier_bonus = (current_roll[min_idx] as DiceFaceData).multiplier_bonus
+				current_roll[min_idx] = cloned
+				log_lines.append("Espejo: Dado %d igualado a %d!" % [min_idx + 1, max_face.value])
+				GameEvents.dice_rolled.emit(current_roll)
+		"SHARD_SIPHON":
+			shards += 3
+			log_lines.append("Robaste +3 Fragmentos de la mesa.")
+			_emit_stats()
+		"EXTRA_TURN":
+			turns_left += 1
+			log_lines.append("Ganas +1 Turno en este Sello.")
+			_emit_stats()
 
 	current_score += gained
 	AudioManager.play_card_snap()
@@ -157,14 +184,27 @@ func play_card(card_index: int) -> bool:
 	return true
 
 
+func _carve_random_die_face(new_tag: String, add_val: int, add_mult: float, log_lines: Array[String], msg: String) -> void:
+	if dice_pool.is_empty():
+		return
+	var target_die: Array = dice_pool[randi() % dice_pool.size()]
+	var face: DiceFaceData = target_die[randi() % target_die.size()]
+	face.value += add_val
+	face.tag = new_tag
+	face.multiplier_bonus += add_mult
+	log_lines.append(msg)
+
+
 func cash_in_roll() -> void:
 	if not has_rolled_this_turn or play_mode == PlayMode.GAME_OVER:
 		return
 	var resolution: Dictionary = TableResolver.resolve_base_roll(current_roll, active_relics)
 	var gained: int = resolution["points"]
+	var bonus_shards: int = resolution.get("shards", 0)
 	var log_lines: Array[String] = resolution["log"]
 
 	current_score += gained
+	shards += bonus_shards
 	turns_left -= 1
 	has_rolled_this_turn = false
 	current_roll.clear()
@@ -209,7 +249,10 @@ func _advance_seal() -> void:
 	change_sanity(15)
 
 	if seal_level % 2 == 0:
-		active_relics.append(CardLibrary.create_random_relic())
+		var owned_ids: Array[String] = []
+		for r in active_relics:
+			owned_ids.append(r.id)
+		active_relics.append(CardLibrary.create_random_relic(owned_ids))
 
 	hand_cards.append_array(CardLibrary.draw_random_cards(1))
 	AudioManager.play_entity_sting()
