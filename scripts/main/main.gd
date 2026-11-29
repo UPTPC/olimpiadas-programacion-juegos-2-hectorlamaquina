@@ -13,6 +13,8 @@ const MOUSE_SENS := 0.0024
 @onready var overhead_light: SpotLight3D = $Room/OverheadLamp/SpotLight3D
 @onready var candle_light: OmniLight3D = $Room/Table/CandleLight
 @onready var entity_node: Node3D = $Room/Entity
+@onready var entity_eye_left: CSGSphere3D = $Room/Entity/EyeLeft
+@onready var entity_eye_right: CSGSphere3D = $Room/Entity/EyeRight
 @onready var fuse_led: MeshInstance3D = $Room/FuseBox/StatusLED
 @onready var door_mesh: MeshInstance3D = $Room/LockedDoor/DoorMesh
 @onready var hud: CanvasLayer = $TableHUD
@@ -88,7 +90,22 @@ func _animate_atmosphere(delta: float) -> void:
 		camera.position.y = 0.0
 
 	if entity_node:
+		var soul_lost: int = max(0, GameState.max_soul - GameState.soul)
+		var target_z: float = -1.25 + float(soul_lost) * 0.22
+		entity_node.position.z = lerpf(entity_node.position.z, target_z, delta * 1.8)
 		entity_node.position.y = 1.05 + sin(_lamp_time * 1.1) * 0.025
+		var target_scale: float = 1.0 + float(soul_lost) * 0.05
+		entity_node.scale = entity_node.scale.lerp(Vector3.ONE * target_scale, delta * 1.8)
+
+		# Ojos y silueta siguen al jugador por la habitacion
+		var to_cam: Vector3 = camera.global_position - entity_node.global_position
+		var target_yaw: float = atan2(to_cam.x, to_cam.z)
+		entity_node.rotation.y = lerp_angle(entity_node.rotation.y, target_yaw, delta * 3.5)
+
+		var eye_energy: float = 3.0 + float(soul_lost) * 1.6 + (1.0 - float(GameState.sanity) / 100.0) * 2.5
+		for eye in [entity_eye_left, entity_eye_right]:
+			if eye and eye.material is StandardMaterial3D:
+				(eye.material as StandardMaterial3D).emission_energy_multiplier = eye_energy
 
 	if GameState.door_knocking and door_mesh:
 		door_mesh.position.z = sin(_lamp_time * 32.0) * 0.012

@@ -1,7 +1,8 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/ui/table_hud.tscn" id="2_hud"]
+[ext_resource type="Script" path="res://scripts/main/table_dice_manager.gd" id="3_dice"]
 
 [sub_resource type="Environment" id="Environment_horror"]
 background_mode = 1
@@ -154,6 +155,9 @@ metadata/interact_id = "table"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Room/Table/TableInteract"]
 shape = SubResource("Box_table_interact")
+
+[node name="TableDice" type="Node3D" parent="Room/Table"]
+script = ExtResource("3_dice")
 
 [node name="Entity" type="Node3D" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -1.25)
