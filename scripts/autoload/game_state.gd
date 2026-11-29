@@ -1,12 +1,24 @@
 extends Node
-## Estado global de la partida, progresion de Sellos, dados modificables,
-## cartas de pacto y eventos de terror en la habitacion.
+## Estado global de la partida, progresion de Sellos, maldiciones,
+## dados modificables, cartas de pacto y eventos de terror en la habitacion.
 
 enum PlayMode { SEATED, STANDING, GAME_OVER }
+
+const SEAL_CURSES: Dictionary = {
+	1: {"id": "NONE", "title": "El Despertar", "desc": "Sin maldicion adicional."},
+	2: {"id": "EXPENSIVE_REROLL", "title": "Ojos en la Nuca", "desc": "Re-tirar un dado cuesta 16 Cordura."},
+	3: {"id": "DRY_INK", "title": "Tinta Seca", "desc": "Cada carta jugada cuesta +3 Cordura extra."},
+	4: {"id": "HEAVY_ONES", "title": "Huesos Pesados", "desc": "Cada 1 en los dados resta -2 pts base."},
+	5: {"id": "FINAL_PACT", "title": "El Pacto Final", "desc": "Cartas +4 Cordura y sabotajes frecuentes."},
+}
 
 var play_mode: PlayMode = PlayMode.SEATED
 
 var seal_level: int = 1
+var seal_curse_id: String = "NONE"
+var seal_curse_title: String = "El Despertar"
+var seal_curse_desc: String = "Sin maldicion adicional."
+
 var target_score: int = 35
 var current_score: int = 0
 var turns_left: int = 4
@@ -15,13 +27,19 @@ var soul: int = 3
 var max_soul: int = 3
 var sanity: int = 100
 var max_sanity: int = 100
-var shards: int = 0
+var run_shards_earned: int = 0
 
 var power_on: bool = true
 var door_knocking: bool = false
 var door_threat: float = 0.0
+var corner_shadow_active: bool = false
 var drawer_has_loot: bool = false
+var recorder_available: bool = true
+var recorder_buff_active: bool = false
+
 var flashlight_on: bool = false
+var flashlight_battery: float = 100.0
+var max_flashlight_battery: float = 100.0
 
 var dice_pool: Array[Array] = []
 var current_roll: Array = []
@@ -30,6 +48,7 @@ var active_relics: Array[RelicData] = []
 var has_rolled_this_turn: bool = false
 
 var _event_cooldown: float = 14.0
+var _battery_emit_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -45,6 +64,25 @@ func _process(delta: float) -> void:
 		if sanity <= 0:
 			_trigger_sanity_collapse()
 
+	if corner_shadow_active:
+		sanity = max(0, int(sanity - delta * 2.8))
+		if sanity <= 0:
+			_trigger_sanity_collapse()
+
+	if play_mode == PlayMode.STANDING and flashlight_on:
+		flashlight_battery = max(0.0, flashlight_battery - delta * 5.2)
+		if flashlight_battery <= 0.0:
+			flashlight_on = false
+			AudioManager.play_switch_click()
+			GameEvents.flashlight_changed.emit(false, 0.0)
+	elif play_mode == PlayMode.SEATED and power_on and flashlight_battery < max_flashlight_battery:
+		flashlight_battery = min(max_flashlight_battery, flashlight_battery + delta * 8.5)
+
+	_battery_emit_accum += delta
+	if _battery_emit_accum >= 0.25:
+		_battery_emit_accum = 0.0
+		GameEvents.flashlight_changed.emit(flashlight_on, get_battery_percent())
+
 	if door_knocking:
 		door_threat = min(100.0, door_threat + delta * 6.5)
 		GameEvents.door_threat_changed.emit(door_threat)
@@ -56,43 +94,96 @@ func _process(delta: float) -> void:
 
 	_event_cooldown -= delta
 	if _event_cooldown <= 0.0:
-		_event_cooldown = randf_range(16.0, 26.0)
+		_event_cooldown = randf_range(10.0, 17.0) if seal_curse_id == "FINAL_PACT" else randf_range(16.0, 26.0)
 		_trigger_random_room_event()
 
 
 func start_new_run() -> void:
 	play_mode = PlayMode.SEATED
 	seal_level = 1
+	_apply_seal_curse(1)
 	target_score = 35
 	current_score = 0
 	turns_left = 4
-	soul = 3
-	max_soul = 3
-	sanity = 100
-	max_sanity = 100
+	run_shards_earned = 0
+
+	max_soul = 3 + SaveManager.get_upgrade_level("max_soul")
+	soul = max_soul
+	max_sanity = 100 + SaveManager.get_upgrade_level("max_sanity") * 15
+	sanity = max_sanity
+
+	max_flashlight_battery = 100.0 * (1.0 + 0.35 * float(SaveManager.get_upgrade_level("battery_cap")))
+	flashlight_battery = max_flashlight_battery
+	flashlight_on = false
+
 	power_on = true
 	door_knocking = false
 	door_threat = 0.0
+	corner_shadow_active = false
 	drawer_has_loot = true
-	flashlight_on = false
+	recorder_available = true
+	recorder_buff_active = false
 	has_rolled_this_turn = false
 	_event_cooldown = 14.0
 
 	dice_pool = CardLibrary.create_starter_dice()
+	if SaveManager.get_upgrade_level("gold_luck") > 0 and dice_pool.size() > 1:
+		var bonus_face: DiceFaceData = dice_pool[1][2]
+		bonus_face.tag = "GOLD"
+		bonus_face.multiplier_bonus += 0.15
+
 	active_relics = [CardLibrary.create_starter_relic()]
-	hand_cards = CardLibrary.draw_random_cards(3)
+	if SaveManager.get_upgrade_level("starter_relic") > 0:
+		active_relics.append(CardLibrary.create_random_relic(["cracked_lens"]))
+
+	var start_cards: int = 3 + SaveManager.get_upgrade_level("starter_cards")
+	hand_cards = CardLibrary.draw_random_cards(start_cards)
 	current_roll.clear()
 
 	GameEvents.mode_changed.emit(true)
 	GameEvents.power_state_changed.emit(true)
+	GameEvents.corner_shadow_changed.emit(false)
+	GameEvents.flashlight_changed.emit(false, get_battery_percent())
+	GameEvents.shards_changed.emit(SaveManager.shards)
 	GameEvents.round_started.emit(seal_level, target_score)
 	_emit_stats()
+
+
+func get_battery_percent() -> float:
+	if max_flashlight_battery <= 0.0:
+		return 0.0
+	return clamp((flashlight_battery / max_flashlight_battery) * 100.0, 0.0, 100.0)
+
+
+func toggle_flashlight() -> bool:
+	if not flashlight_on and flashlight_battery <= 1.0:
+		return false
+	flashlight_on = not flashlight_on
+	AudioManager.play_switch_click()
+	GameEvents.flashlight_changed.emit(flashlight_on, get_battery_percent())
+	return flashlight_on
+
+
+func get_reroll_cost() -> int:
+	return 16 if seal_curse_id == "EXPENSIVE_REROLL" else 12
+
+
+func get_card_cost(card: CardData) -> int:
+	var extra: int = 0
+	if seal_curse_id == "DRY_INK":
+		extra = 3
+	elif seal_curse_id == "FINAL_PACT":
+		extra = 4
+	return card.cost_sanity + extra
 
 
 func set_seated(seated: bool) -> void:
 	if play_mode == PlayMode.GAME_OVER:
 		return
 	play_mode = PlayMode.SEATED if seated else PlayMode.STANDING
+	if seated and flashlight_on:
+		flashlight_on = false
+		GameEvents.flashlight_changed.emit(false, get_battery_percent())
 	GameEvents.mode_changed.emit(seated)
 
 
@@ -112,9 +203,10 @@ func roll_all_dice() -> Array:
 func reroll_die(index: int) -> bool:
 	if index < 0 or index >= dice_pool.size() or not has_rolled_this_turn:
 		return false
-	if sanity < 12:
+	var cost: int = get_reroll_cost()
+	if sanity < cost:
 		return false
-	change_sanity(-12)
+	change_sanity(-cost)
 	var die_faces: Array = dice_pool[index]
 	current_roll[index] = die_faces[randi() % die_faces.size()]
 	AudioManager.play_dice_roll()
@@ -128,10 +220,11 @@ func play_card(card_index: int) -> bool:
 	if not has_rolled_this_turn:
 		return false
 	var card: CardData = hand_cards[card_index]
-	if sanity < card.cost_sanity:
+	var cost: int = get_card_cost(card)
+	if sanity < cost:
 		return false
 
-	change_sanity(-card.cost_sanity)
+	change_sanity(-cost)
 	hand_cards.remove_at(card_index)
 
 	var resolution: Dictionary = TableResolver.resolve_card_on_roll(card, current_roll, active_relics)
@@ -168,7 +261,7 @@ func play_card(card_index: int) -> bool:
 				log_lines.append("Espejo: Dado %d igualado a %d!" % [min_idx + 1, max_face.value])
 				GameEvents.dice_rolled.emit(current_roll)
 		"SHARD_SIPHON":
-			shards += 3
+			_grant_shards(3)
 			log_lines.append("Robaste +3 Fragmentos de la mesa.")
 			_emit_stats()
 		"EXTRA_TURN":
@@ -203,13 +296,14 @@ func cash_in_roll() -> void:
 	var bonus_shards: int = resolution.get("shards", 0)
 	var log_lines: Array[String] = resolution["log"]
 
+	recorder_buff_active = false
 	current_score += gained
-	shards += bonus_shards
+	_grant_shards(bonus_shards)
 	turns_left -= 1
 	has_rolled_this_turn = false
 	current_roll.clear()
 
-	if hand_cards.size() < 4:
+	if hand_cards.size() < 5:
 		hand_cards.append_array(CardLibrary.draw_random_cards(1))
 
 	GameEvents.combo_logged.emit(log_lines)
@@ -233,19 +327,22 @@ func _check_round_progress() -> void:
 
 
 func _advance_seal() -> void:
-	shards += seal_level * 10
+	_grant_shards(seal_level * 10)
 	seal_level += 1
 	if seal_level > 5:
 		play_mode = PlayMode.GAME_OVER
-		GameEvents.game_over.emit(true, "Rompiste los 5 Sellos y escapaste de La Mesa.", seal_level - 1, shards)
+		SaveManager.record_run_end(5, true)
+		GameEvents.game_over.emit(true, "Rompiste los 5 Sellos y escapaste de La Mesa.", 5, run_shards_earned)
 		return
 
+	_apply_seal_curse(seal_level)
 	target_score = int(round(target_score * 1.65)) + 15
 	current_score = 0
 	turns_left = 4
 	has_rolled_this_turn = false
 	current_roll.clear()
 	drawer_has_loot = true
+	recorder_available = true
 	change_sanity(15)
 
 	if seal_level % 2 == 0:
@@ -260,13 +357,27 @@ func _advance_seal() -> void:
 	_emit_stats()
 
 
+func _apply_seal_curse(level: int) -> void:
+	var data: Dictionary = SEAL_CURSES.get(level, SEAL_CURSES[1])
+	seal_curse_id = data["id"]
+	seal_curse_title = data["title"]
+	seal_curse_desc = data["desc"]
+	GameEvents.seal_curse_changed.emit(seal_curse_title, seal_curse_desc)
+
+
 func resolve_fuse_box() -> void:
 	if power_on:
+		flashlight_battery = min(max_flashlight_battery, flashlight_battery + 35.0)
+		AudioManager.play_switch_click()
+		GameEvents.flashlight_changed.emit(flashlight_on, get_battery_percent())
+		GameEvents.room_event_resolved.emit("FUSE", "Bateria de linterna recargada.")
 		return
 	power_on = true
 	change_sanity(10)
+	flashlight_battery = min(max_flashlight_battery, flashlight_battery + 25.0)
 	AudioManager.play_switch_click()
 	GameEvents.power_state_changed.emit(true)
+	GameEvents.flashlight_changed.emit(flashlight_on, get_battery_percent())
 	GameEvents.room_event_resolved.emit("FUSE", "Energia restaurada. +10 Cordura.")
 
 
@@ -278,6 +389,29 @@ func resolve_door_check() -> void:
 	AudioManager.play_switch_click()
 	GameEvents.door_threat_changed.emit(0.0)
 	GameEvents.room_event_resolved.emit("DOOR", "Aseguraste el cerrojo. La presencia retrocedio.")
+
+
+func resolve_corner_shadow() -> void:
+	if not corner_shadow_active:
+		return
+	corner_shadow_active = false
+	change_sanity(8)
+	AudioManager.play_shadow_banish()
+	GameEvents.corner_shadow_changed.emit(false)
+	GameEvents.room_event_resolved.emit("SHADOW", "La sombra se disipo bajo la luz. +8 Cordura.")
+
+
+func use_tape_recorder() -> String:
+	if not recorder_available:
+		return "La grabadora solo emite estatica vacia en este Sello."
+	recorder_available = false
+	recorder_buff_active = true
+	AudioManager.play_tape_static()
+	if sanity < 35:
+		change_sanity(12)
+		return "La cinta te calma: +12 Cordura y +15 pts en tu proximo cobro."
+	change_sanity(-10)
+	return "La voz en la cinta susurra secretos: -10 Cordura, +15 pts en tu proximo cobro."
 
 
 func search_drawer() -> String:
@@ -304,28 +438,42 @@ func damage_soul(amount: int, reason: String) -> void:
 	_emit_stats()
 	if soul <= 0:
 		play_mode = PlayMode.GAME_OVER
-		shards += seal_level * 5
-		GameEvents.game_over.emit(false, reason, seal_level, shards)
+		_grant_shards(seal_level * 5)
+		SaveManager.record_run_end(seal_level, false)
+		GameEvents.game_over.emit(false, reason, seal_level, run_shards_earned)
+
+
+func _grant_shards(amount: int) -> void:
+	if amount <= 0:
+		return
+	run_shards_earned += amount
+	SaveManager.add_shards(amount)
+	GameEvents.shards_changed.emit(SaveManager.shards)
 
 
 func _trigger_sanity_collapse() -> void:
-	sanity = 45
+	sanity = int(float(max_sanity) * 0.45)
 	damage_soul(1, "Tu cordura se hizo pedazos en la oscuridad.")
 
 
 func _trigger_random_room_event() -> void:
-	var roll: int = randi() % 2
+	var roll: int = randi() % 3
 	if roll == 0 and power_on:
 		power_on = false
 		AudioManager.play_power_down()
 		GameEvents.power_state_changed.emit(false)
 		GameEvents.room_event_triggered.emit("FUSE", "Se corto la luz. Levantate (Espacio) y repara los fusibles!")
-	elif not door_knocking:
+	elif roll == 1 and not door_knocking:
 		door_knocking = true
 		door_threat = 15.0
 		AudioManager.play_door_knock()
 		GameEvents.door_threat_changed.emit(door_threat)
 		GameEvents.room_event_triggered.emit("DOOR", "Alguien golpea la puerta detras de ti. Ve a asegurarla!")
+	elif not corner_shadow_active:
+		corner_shadow_active = true
+		AudioManager.play_entity_sting()
+		GameEvents.corner_shadow_changed.emit(true)
+		GameEvents.room_event_triggered.emit("SHADOW", "Una sombra acecha en la esquina! Iluminala con tu linterna [F]!")
 
 
 func _emit_stats() -> void:
