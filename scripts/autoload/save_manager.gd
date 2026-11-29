@@ -6,7 +6,7 @@ const SAVE_PATH := "user://save_data.json"
 const UPGRADE_DEFS: Dictionary = {
 	"max_soul": {
 		"title": "Vaso del Alma",
-		"desc": "+1 Alma maxima al iniciar partida.",
+		"desc": "+25 Vida maxima al iniciar partida.",
 		"max_level": 2,
 		"costs": [25, 55],
 	},

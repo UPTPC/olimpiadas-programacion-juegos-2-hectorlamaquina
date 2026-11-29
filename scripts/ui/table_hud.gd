@@ -6,8 +6,8 @@ extends CanvasLayer
 @onready var score_label: Label = $TopBarPanel/TopBar/HBox/ScoreBox/ScoreLabel
 @onready var score_bar: ProgressBar = $TopBarPanel/TopBar/HBox/ScoreBox/ScoreBar
 @onready var turns_label: Label = $TopBarPanel/TopBar/HBox/TurnsLabel
-@onready var soul_icons_label: Label = $TopBarPanel/TopBar/HBox/SoulBox/SoulIcons
 @onready var soul_label: Label = $TopBarPanel/TopBar/HBox/SoulBox/SoulLabel
+@onready var soul_bar: ProgressBar = $TopBarPanel/TopBar/HBox/SoulBox/SoulBar
 @onready var sanity_label: Label = $TopBarPanel/TopBar/HBox/SanityBox/SanityLabel
 @onready var sanity_bar: ProgressBar = $TopBarPanel/TopBar/HBox/SanityBox/SanityBar
 @onready var shards_label: Label = $TopBarPanel/TopBar/HBox/ShardsLabel
@@ -145,11 +145,9 @@ func _on_score_updated(current_score: int, target_score: int) -> void:
 
 
 func _on_stats_updated(soul: int, max_soul: int, sanity: int, max_sanity_val: int, turns_left: int) -> void:
-	var icons: String = ""
-	for i in range(max_soul):
-		icons += ("♥ " if i < soul else "♡ ")
-	soul_icons_label.text = icons.strip_edges()
-	soul_label.text = "%d/%d" % [soul, max_soul]
+	soul_label.text = "Vida: %d/%d" % [soul, max_soul]
+	soul_bar.max_value = float(max(1, max_soul))
+	soul_bar.value = float(soul)
 
 	sanity_label.text = "Cordura: %d/%d" % [sanity, max_sanity_val]
 	sanity_bar.max_value = float(max(1, max_sanity_val))

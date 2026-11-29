@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/table_hud.gd" id="1_hud"]
 [ext_resource type="Shader" path="res://shaders/horror_vhs.gdshader" id="2_vhs"]
@@ -46,6 +46,13 @@ corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="Style_sanity_fill"]
 bg_color = Color(0.28, 0.74, 0.86, 0.95)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="Style_health_fill"]
+bg_color = Color(0.86, 0.16, 0.22, 0.96)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -127,21 +134,24 @@ theme_override_colors/font_color = Color(0.9, 0.88, 0.84, 1)
 theme_override_font_sizes/font_size = 16
 text = "Turnos: 5"
 
-[node name="SoulBox" type="HBoxContainer" parent="TopBarPanel/TopBar/HBox"]
+[node name="SoulBox" type="VBoxContainer" parent="TopBarPanel/TopBar/HBox"]
+custom_minimum_size = Vector2(165, 0)
 layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="SoulIcons" type="Label" parent="TopBarPanel/TopBar/HBox/SoulBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.22, 0.28, 1)
-theme_override_font_sizes/font_size = 18
-text = "♥ ♥ ♥ ♥"
+theme_override_constants/separation = 2
 
 [node name="SoulLabel" type="Label" parent="TopBarPanel/TopBar/HBox/SoulBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.45, 0.48, 1)
+theme_override_colors/font_color = Color(0.96, 0.36, 0.4, 1)
 theme_override_font_sizes/font_size = 14
-text = "4/4"
+text = "Vida: 100/100"
+
+[node name="SoulBar" type="ProgressBar" parent="TopBarPanel/TopBar/HBox/SoulBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("Style_bar_bg")
+theme_override_styles/fill = SubResource("Style_health_fill")
+value = 100.0
+show_percentage = false
 
 [node name="SanityBox" type="VBoxContainer" parent="TopBarPanel/TopBar/HBox"]
 custom_minimum_size = Vector2(175, 0)
@@ -443,12 +453,15 @@ size_flags_horizontal = 4
 text = "Cerrar Altar"
 
 [node name="TutorialPanel" type="PanelContainer" parent="."]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -390.0
-offset_top = 104.0
-offset_right = -16.0
-offset_bottom = 300.0
-grow_horizontal = 0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -290.0
+offset_top = -195.0
+offset_right = 290.0
+offset_bottom = 35.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("3_tut")

@@ -23,11 +23,12 @@ var target_score: int = 30
 var current_score: int = 0
 var turns_left: int = 5
 
-var soul: int = 4
-var max_soul: int = 4
+var soul: int = 100
+var max_soul: int = 100
 var sanity: int = 100
 var max_sanity: int = 100
 var run_shards_earned: int = 0
+var tutorial_active: bool = false
 
 var power_on: bool = true
 var door_knocking: bool = false
@@ -49,6 +50,7 @@ var has_rolled_this_turn: bool = false
 
 var _event_cooldown: float = 24.0
 var _battery_emit_accum: float = 0.0
+var _shadow_dmg_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -59,15 +61,18 @@ func _process(delta: float) -> void:
 	if play_mode == PlayMode.GAME_OVER:
 		return
 
-	if not power_on:
-		sanity = max(0, int(sanity - delta * 1.1))
-		if sanity <= 0:
-			_trigger_sanity_collapse()
+	if not tutorial_active:
+		if not power_on:
+			sanity = max(0, int(sanity - delta * 1.1))
+			if sanity <= 0:
+				_trigger_sanity_collapse()
 
-	if corner_shadow_active:
-		sanity = max(0, int(sanity - delta * 1.3))
-		if sanity <= 0:
-			_trigger_sanity_collapse()
+		if corner_shadow_active:
+			_shadow_dmg_accum += delta * 2.0
+			if _shadow_dmg_accum >= 1.0:
+				var tick: int = int(_shadow_dmg_accum)
+				_shadow_dmg_accum -= float(tick)
+				_apply_passive_health_loss(tick, "La sombra de la esquina consumio tu vida.")
 
 	if play_mode == PlayMode.STANDING and flashlight_on:
 		flashlight_battery = max(0.0, flashlight_battery - delta * 4.0)
@@ -83,19 +88,20 @@ func _process(delta: float) -> void:
 		_battery_emit_accum = 0.0
 		GameEvents.flashlight_changed.emit(flashlight_on, get_battery_percent())
 
-	if door_knocking:
-		door_threat = min(100.0, door_threat + delta * 3.2)
-		GameEvents.door_threat_changed.emit(door_threat)
-		if door_threat >= 100.0:
-			door_knocking = false
-			door_threat = 0.0
-			damage_soul(1, "La cosa detras de la puerta entro en la habitacion.")
-			return
+	if not tutorial_active:
+		if door_knocking:
+			door_threat = min(100.0, door_threat + delta * 3.2)
+			GameEvents.door_threat_changed.emit(door_threat)
+			if door_threat >= 100.0:
+				door_knocking = false
+				door_threat = 0.0
+				damage_soul(35, "La cosa detras de la puerta entro en la habitacion.")
+				return
 
-	_event_cooldown -= delta
-	if _event_cooldown <= 0.0:
-		_event_cooldown = randf_range(18.0, 26.0) if seal_curse_id == "FINAL_PACT" else randf_range(26.0, 38.0)
-		_trigger_random_room_event()
+		_event_cooldown -= delta
+		if _event_cooldown <= 0.0:
+			_event_cooldown = randf_range(18.0, 26.0) if seal_curse_id == "FINAL_PACT" else randf_range(26.0, 38.0)
+			_trigger_random_room_event()
 
 
 func start_new_run() -> void:
@@ -106,8 +112,9 @@ func start_new_run() -> void:
 	current_score = 0
 	turns_left = 5
 	run_shards_earned = 0
+	_shadow_dmg_accum = 0.0
 
-	max_soul = 4 + SaveManager.get_upgrade_level("max_soul")
+	max_soul = 100 + SaveManager.get_upgrade_level("max_soul") * 25
 	soul = max_soul
 	max_sanity = 100 + SaveManager.get_upgrade_level("max_sanity") * 15
 	sanity = max_sanity
@@ -316,7 +323,7 @@ func _check_round_progress() -> void:
 	if current_score >= target_score:
 		_advance_seal()
 	elif turns_left <= 0:
-		damage_soul(1, "No alcanzaste la cuota del Sello a tiempo.")
+		damage_soul(35, "No alcanzaste la cuota del Sello a tiempo.")
 		if play_mode != PlayMode.GAME_OVER:
 			turns_left = 5
 			current_score = 0
@@ -432,6 +439,16 @@ func change_sanity(delta_val: int) -> void:
 	_emit_stats()
 
 
+func _apply_passive_health_loss(amount: int, reason: String) -> void:
+	soul = max(0, soul - amount)
+	_emit_stats()
+	if soul <= 0:
+		play_mode = PlayMode.GAME_OVER
+		_grant_shards(seal_level * 5)
+		SaveManager.record_run_end(seal_level, false)
+		GameEvents.game_over.emit(false, reason, seal_level, run_shards_earned)
+
+
 func damage_soul(amount: int, reason: String) -> void:
 	soul = max(0, soul - amount)
 	AudioManager.play_entity_sting()
@@ -453,7 +470,7 @@ func _grant_shards(amount: int) -> void:
 
 func _trigger_sanity_collapse() -> void:
 	sanity = int(float(max_sanity) * 0.60)
-	damage_soul(1, "Tu cordura se hizo pedazos en la oscuridad.")
+	damage_soul(30, "Tu cordura se hizo pedazos en la oscuridad.")
 
 
 func _trigger_random_room_event() -> void:
