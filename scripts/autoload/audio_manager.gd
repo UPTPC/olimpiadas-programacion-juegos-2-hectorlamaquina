@@ -98,3 +98,11 @@ func play_door_knock() -> void:
 
 func play_entity_sting() -> void:
 	_play_burst(0.34, 180.0, 68.0, 0.35)
+
+
+func play_tape_static() -> void:
+	_play_burst(0.28, 320.0, 140.0, 0.85)
+
+
+func play_shadow_banish() -> void:
+	_play_burst(0.26, 520.0, 95.0, 0.50)

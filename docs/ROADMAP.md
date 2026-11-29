@@ -32,13 +32,13 @@
 - [x] **Reacciones de La Entidad:** Que sus ojos sigan al jugador, su silueta se acerque al perder Alma y aparezcan susurros visuales cuando la cordura baja de 40%.
 - [x] **Más sinergias adictivas:** Ampliar el catálogo a 15+ Cartas de Pacto, 8+ Reliquias y más modificaciones permanentes para las caras de los dados (`ECHO`, `BLOOD`, `CURSED`, `GOLD`).
 
-### Fase 3 — Adicción y Rejugabilidad (Meta-progresión + Terror)
-- [ ] **Tienda / Altar de Fragmentos:** Usar los `Fragmentos` ganados entre partidas para desbloquear mejoras permanentes, nuevas cartas iniciales y reliquias (guardado local en `user://save_data.json`).
-- [ ] **Nuevos eventos de habitación:**
-  - Mirilla en la puerta o sombra pasajera en la esquina.
-  - Grabadora de cinta / radio con pistas y modificadores de riesgo-recompensa.
+### Fase 3 — Adicción y Rejugabilidad (Completada)
+- [x] **Tienda / Altar de Fragmentos:** Usar los `Fragmentos` ganados entre partidas para desbloquear mejoras permanentes, nuevas cartas iniciales y reliquias (guardado local en `user://save_data.json`).
+- [x] **Nuevos eventos de habitación:**
+  - Sombra pasajera en la esquina (`CornerShadow` disipable con linterna).
+  - Grabadora de cinta / radio (`TapeRecorder` con modificadores de riesgo-recompensa).
   - Batería limitada de la linterna recargable.
-- [ ] **Reglas especiales por Sello:** Cada Sello añade una maldición de mesa distinta para obligar a cambiar de estrategia.
+- [x] **Reglas especiales por Sello:** Cada Sello añade una maldición de mesa distinta para obligar a cambiar de estrategia.
 
 ### Fase 4 — Pulido, Despliegue Web y Entrega Final
 - [ ] **Exportación Web (HTML5)** desde Godot 4.7.2 y despliegue en la rama `produccion` para que los jueces puedan jugarlo directo en el navegador.

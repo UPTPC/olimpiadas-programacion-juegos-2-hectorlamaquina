@@ -29,6 +29,19 @@ static func resolve_base_roll(roll: Array, relics: Array[RelicData]) -> Dictiona
 		total_mult += 0.35
 		log_lines.append("Par de huesos! -> +x0.35")
 
+	if GameState.seal_curse_id == "HEAVY_ONES":
+		var ones: int = 0
+		for v in values:
+			if v == 1:
+				ones += 1
+		if ones > 0:
+			base_sum = max(0, base_sum - ones * 2)
+			log_lines.append("Maldicion (Huesos Pesados): %d unos -> -%d pts" % [ones, ones * 2])
+
+	if GameState.recorder_buff_active:
+		base_sum += 15
+		log_lines.append("Cinta de Radio -> +15 pts base!")
+
 	# Sinergias intrinsecas por etiqueta de cara
 	for i in range(roll.size()):
 		var face: DiceFaceData = roll[i]

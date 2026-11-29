@@ -8,7 +8,9 @@ extends CanvasLayer
 @onready var soul_label: Label = $TopBar/HBox/SoulLabel
 @onready var sanity_label: Label = $TopBar/HBox/SanityLabel
 @onready var shards_label: Label = $TopBar/HBox/ShardsLabel
+@onready var altar_open_btn: Button = $TopBar/HBox/AltarOpenButton
 @onready var relics_label: Label = $TopBar/RelicsLabel
+@onready var curse_label: Label = $TopBar/CurseLabel
 
 @onready var alert_label: Label = $AlertBanner
 @onready var seated_panel: VBoxContainer = $SeatedPanel
@@ -21,11 +23,18 @@ extends CanvasLayer
 
 @onready var standing_hud: Control = $StandingHUD
 @onready var interact_prompt: Label = $StandingHUD/InteractPrompt
+@onready var battery_label: Label = $StandingHUD/BatteryLabel
 
 @onready var end_screen: PanelContainer = $EndScreen
 @onready var end_title: Label = $EndScreen/VBox/EndTitle
 @onready var end_reason: Label = $EndScreen/VBox/EndReason
 @onready var restart_btn: Button = $EndScreen/VBox/RestartButton
+@onready var end_altar_btn: Button = $EndScreen/VBox/EndAltarButton
+
+@onready var altar_panel: PanelContainer = $AltarPanel
+@onready var altar_stats_label: Label = $AltarPanel/VBox/AltarStats
+@onready var altar_list: VBoxContainer = $AltarPanel/VBox/Scroll/AltarList
+@onready var close_altar_btn: Button = $AltarPanel/VBox/CloseAltarButton
 
 const PactCardScript := preload("res://scripts/ui/pact_card.gd")
 
@@ -54,12 +63,18 @@ func _ready() -> void:
 	GameEvents.room_event_triggered.connect(_on_room_event_triggered)
 	GameEvents.room_event_resolved.connect(_on_room_event_resolved)
 	GameEvents.power_state_changed.connect(_on_power_state_changed)
+	GameEvents.flashlight_changed.connect(_on_flashlight_changed)
+	GameEvents.seal_curse_changed.connect(_on_seal_curse_changed)
+	GameEvents.shards_changed.connect(_on_shards_changed)
 	GameEvents.game_over.connect(_on_game_over)
 
 	roll_btn.pressed.connect(_on_roll_pressed)
 	cash_btn.pressed.connect(_on_cash_pressed)
 	stand_btn.pressed.connect(func(): GameState.set_seated(false))
 	restart_btn.pressed.connect(_on_restart_pressed)
+	altar_open_btn.pressed.connect(_open_altar)
+	end_altar_btn.pressed.connect(_open_altar)
+	close_altar_btn.pressed.connect(func(): altar_panel.visible = false)
 
 	_refresh_all()
 
@@ -77,11 +92,14 @@ func _process(delta: float) -> void:
 
 func _refresh_all() -> void:
 	end_screen.visible = false
+	altar_panel.visible = false
 	alert_label.text = ""
 	_on_mode_changed(GameState.play_mode == GameState.PlayMode.SEATED)
 	_on_round_started(GameState.seal_level, GameState.target_score)
 	_on_score_updated(GameState.current_score, GameState.target_score)
 	_on_stats_updated(GameState.soul, GameState.max_soul, GameState.sanity, GameState.max_sanity, GameState.turns_left)
+	_on_seal_curse_changed(GameState.seal_curse_title, GameState.seal_curse_desc)
+	_on_flashlight_changed(GameState.flashlight_on, GameState.get_battery_percent())
 	_rebuild_dice_ui()
 	_rebuild_hand_ui()
 
@@ -103,7 +121,7 @@ func _on_mode_changed(is_seated: bool) -> void:
 func _on_round_started(seal_level: int, target_score: int) -> void:
 	seal_label.text = "Sello %d/5" % seal_level
 	score_label.text = "Puntos: 0 / %d" % target_score
-	shards_label.text = "Fragmentos: %d" % GameState.shards
+	shards_label.text = "Fragmentos: %d" % SaveManager.shards
 	var relic_names: Array[String] = []
 	for r in GameState.active_relics:
 		relic_names.append(r.title)
@@ -116,13 +134,29 @@ func _on_score_updated(current_score: int, target_score: int) -> void:
 	score_label.text = "Puntos: %d / %d" % [current_score, target_score]
 
 
-func _on_stats_updated(soul: int, max_soul: int, sanity: int, _max_sanity: int, turns_left: int) -> void:
+func _on_stats_updated(soul: int, max_soul: int, sanity: int, max_sanity_val: int, turns_left: int) -> void:
 	soul_label.text = "Alma: %d/%d" % [soul, max_soul]
-	sanity_label.text = "Cordura: %d%%" % sanity
+	sanity_label.text = "Cordura: %d/%d" % [sanity, max_sanity_val]
 	turns_label.text = "Turnos: %d" % turns_left
 	var mat := vhs_overlay.material as ShaderMaterial
 	if mat:
-		mat.set_shader_parameter("sanity_ratio", float(sanity) / 100.0)
+		var ratio: float = float(sanity) / float(max(1, max_sanity_val))
+		mat.set_shader_parameter("sanity_ratio", clamp(ratio, 0.0, 1.0))
+
+
+func _on_flashlight_changed(is_on: bool, battery_pct: float) -> void:
+	if battery_label:
+		var state_txt: String = "ENCENDIDA" if is_on else "Apagada"
+		battery_label.text = "Linterna: %d%% (%s)" % [int(round(battery_pct)), state_txt]
+
+
+func _on_seal_curse_changed(curse_title: String, curse_desc: String) -> void:
+	if curse_label:
+		curse_label.text = "Maldicion [%s]: %s" % [curse_title, curse_desc]
+
+
+func _on_shards_changed(total_shards: int) -> void:
+	shards_label.text = "Fragmentos: %d" % total_shards
 
 
 func _on_power_state_changed(is_on: bool) -> void:
@@ -167,7 +201,7 @@ func _on_game_over(won: bool, reason: String, seal_reached: int, shards_earned: 
 
 func _on_roll_pressed() -> void:
 	GameState.roll_all_dice()
-	combo_log_label.text = "Dados lanzados. Haz clic en un dado para re-tirar (-12 Cordura) o juega una Carta."
+	combo_log_label.text = "Dados lanzados. Clic en un dado para re-tirar (-%d Cordura) o juega una Carta." % GameState.get_reroll_cost()
 
 
 func _on_cash_pressed() -> void:
@@ -193,7 +227,7 @@ func _rebuild_dice_ui() -> void:
 			var face: DiceFaceData = GameState.current_roll[i]
 			var mult_txt := " (+x%.2f)" % face.multiplier_bonus if face.multiplier_bonus > 0.0 else ""
 			btn.text = "Dado %d: [%d]\n%s%s" % [i + 1, face.value, face.tag, mult_txt]
-			btn.tooltip_text = "Clic para re-tirar este dado (-12 Cordura)"
+			btn.tooltip_text = "Clic para re-tirar este dado (-%d Cordura)" % GameState.get_reroll_cost()
 			btn.modulate = _tag_color(face.tag)
 			btn.pressed.connect(func(): GameState.reroll_die(i))
 		else:
@@ -224,7 +258,7 @@ func _rebuild_hand_ui() -> void:
 
 	for i in range(GameState.hand_cards.size()):
 		var card: CardData = GameState.hand_cards[i]
-		var playable: bool = GameState.has_rolled_this_turn and (GameState.sanity >= card.cost_sanity)
+		var playable: bool = GameState.has_rolled_this_turn and (GameState.sanity >= GameState.get_card_cost(card))
 		var pact_card := PactCardScript.new()
 		pact_card.setup(card, i, playable)
 		pact_card.card_clicked.connect(_on_pact_card_clicked.bind(pact_card))
@@ -261,3 +295,59 @@ func _spawn_whisper(intensity: float) -> void:
 	tw.tween_property(lbl, "position", lbl.position + drift, 1.8)
 	tw.chain().tween_property(lbl, "theme_override_colors/font_color:a", 0.0, 0.65)
 	tw.chain().tween_callback(lbl.queue_free)
+
+
+func _open_altar() -> void:
+	_rebuild_altar_ui()
+	altar_panel.visible = true
+
+
+func _rebuild_altar_ui() -> void:
+	altar_stats_label.text = "Fragmentos: %d | Mejor Sello: %d/5 | Partidas: %d (%d victorias)" % [
+		SaveManager.shards, SaveManager.best_seal, SaveManager.runs_played, SaveManager.runs_won
+	]
+	for child in altar_list.get_children():
+		child.queue_free()
+
+	for upg_id in SaveManager.UPGRADE_DEFS.keys():
+		var def: Dictionary = SaveManager.UPGRADE_DEFS[upg_id]
+		var lvl: int = SaveManager.get_upgrade_level(upg_id)
+		var max_lvl: int = int(def["max_level"])
+		var cost: int = SaveManager.get_upgrade_cost(upg_id)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		altar_list.add_child(row)
+
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+
+		var title_lbl := Label.new()
+		title_lbl.text = "%s (Nv. %d/%d)" % [def["title"], lvl, max_lvl]
+		title_lbl.add_theme_font_size_override("font_size", 15)
+		title_lbl.add_theme_color_override("font_color", Color(0.95, 0.86, 0.62))
+		info.add_child(title_lbl)
+
+		var desc_lbl := Label.new()
+		desc_lbl.text = def["desc"]
+		desc_lbl.add_theme_font_size_override("font_size", 12)
+		desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.74, 0.76))
+		info.add_child(desc_lbl)
+
+		var buy_btn := Button.new()
+		buy_btn.custom_minimum_size = Vector2(150, 38)
+		if cost < 0:
+			buy_btn.text = "MAX"
+			buy_btn.disabled = true
+		else:
+			buy_btn.text = "Mejorar (%d Frag.)" % cost
+			buy_btn.disabled = not SaveManager.can_buy_upgrade(upg_id)
+			var target_id: String = upg_id
+			buy_btn.pressed.connect(func():
+				if SaveManager.buy_upgrade(target_id):
+					AudioManager.play_card_snap()
+					shards_label.text = "Fragmentos: %d" % SaveManager.shards
+					_rebuild_altar_ui()
+			)
+		row.add_child(buy_btn)

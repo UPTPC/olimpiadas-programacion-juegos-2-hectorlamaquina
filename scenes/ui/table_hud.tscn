@@ -65,11 +65,21 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Fragmentos: 0"
 
+[node name="AltarOpenButton" type="Button" parent="TopBar/HBox"]
+layout_mode = 2
+text = "Altar"
+
 [node name="RelicsLabel" type="Label" parent="TopBar"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.72, 0.42, 1)
 theme_override_font_sizes/font_size = 14
 text = "Reliquias: Lente Agrietada"
+
+[node name="CurseLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.42, 0.56, 1)
+theme_override_font_sizes/font_size = 13
+text = "Maldicion: El Despertar — Sin maldicion adicional."
 
 [node name="AlertBanner" type="Label" parent="."]
 anchors_preset = 5
@@ -194,6 +204,24 @@ grow_vertical = 0
 text = "[WASD] Mover | [E] Interactuar | [F] Linterna | [Espacio] Sentarse"
 horizontal_alignment = 1
 
+[node name="BatteryLabel" type="Label" parent="StandingHUD"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -66.0
+offset_right = 160.0
+offset_bottom = -42.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.75, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Linterna: 100% (Apagada)"
+horizontal_alignment = 1
+
 [node name="EndScreen" type="PanelContainer" parent="."]
 visible = false
 anchors_preset = 8
@@ -231,3 +259,55 @@ custom_minimum_size = Vector2(180, 42)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Jugar de Nuevo"
+
+[node name="EndAltarButton" type="Button" parent="EndScreen/VBox"]
+custom_minimum_size = Vector2(180, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Altar de Fragmentos"
+
+[node name="AltarPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -310.0
+offset_top = -220.0
+offset_right = 310.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="AltarPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AltarTitle" type="Label" parent="AltarPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.72, 0.36, 1)
+theme_override_font_sizes/font_size = 22
+text = "ALTAR DE FRAGMENTOS"
+horizontal_alignment = 1
+
+[node name="AltarStats" type="Label" parent="AltarPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Fragmentos: 0 | Mejor Sello: 1/5"
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="AltarPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="AltarList" type="VBoxContainer" parent="AltarPanel/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="CloseAltarButton" type="Button" parent="AltarPanel/VBox"]
+custom_minimum_size = Vector2(160, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Cerrar Altar"

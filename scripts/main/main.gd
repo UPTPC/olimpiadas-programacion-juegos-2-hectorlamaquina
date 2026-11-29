@@ -15,6 +15,7 @@ const MOUSE_SENS := 0.0024
 @onready var entity_node: Node3D = $Room/Entity
 @onready var entity_eye_left: CSGSphere3D = $Room/Entity/EyeLeft
 @onready var entity_eye_right: CSGSphere3D = $Room/Entity/EyeRight
+@onready var corner_shadow: StaticBody3D = $Room/CornerShadow
 @onready var fuse_led: MeshInstance3D = $Room/FuseBox/StatusLED
 @onready var door_mesh: MeshInstance3D = $Room/LockedDoor/DoorMesh
 @onready var hud: CanvasLayer = $TableHUD
@@ -28,9 +29,12 @@ var _pitch: float = 0.0
 func _ready() -> void:
 	GameEvents.mode_changed.connect(_on_mode_changed)
 	GameEvents.power_state_changed.connect(_on_power_state_changed)
+	GameEvents.flashlight_changed.connect(_on_flashlight_changed)
+	GameEvents.corner_shadow_changed.connect(_on_corner_shadow_changed)
 	GameEvents.game_over.connect(_on_game_over)
 	_on_mode_changed(true)
 	_on_power_state_changed(GameState.power_on)
+	_on_corner_shadow_changed(GameState.corner_shadow_active)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -48,9 +52,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pitch = clamp(_pitch - event.relative.y * MOUSE_SENS, -1.25, 1.25)
 			head.rotation.x = _pitch
 		elif event.is_action_pressed("toggle_flashlight"):
-			GameState.flashlight_on = not GameState.flashlight_on
-			flashlight.visible = GameState.flashlight_on
-			AudioManager.play_switch_click()
+			flashlight.visible = GameState.toggle_flashlight()
 		elif event.is_action_pressed("interact"):
 			_try_interact()
 
@@ -112,6 +114,16 @@ func _animate_atmosphere(delta: float) -> void:
 	elif door_mesh:
 		door_mesh.position.z = 0.0
 
+	if corner_shadow and GameState.corner_shadow_active:
+		var to_p: Vector3 = camera.global_position - corner_shadow.global_position
+		corner_shadow.rotation.y = atan2(to_p.x, to_p.z)
+		# Si el jugador ilumina directamente la sombra con la linterna encendida a menos de 4.8m
+		if GameState.play_mode == GameState.PlayMode.STANDING and GameState.flashlight_on and to_p.length() < 4.8:
+			var cam_fwd: Vector3 = -camera.global_transform.basis.z
+			var dir_to_shadow: Vector3 = (corner_shadow.global_position - camera.global_position).normalized()
+			if cam_fwd.dot(dir_to_shadow) > 0.88:
+				GameState.resolve_corner_shadow()
+
 
 func _update_interact_prompt() -> void:
 	if not interact_ray.is_colliding():
@@ -125,11 +137,15 @@ func _update_interact_prompt() -> void:
 	var id: String = collider.get_meta("interact_id")
 	match id:
 		"fuse_box":
-			hud.set_interact_prompt("[E] Reparar caja de fusibles" if not GameState.power_on else "Caja de fusibles (Activa)")
+			hud.set_interact_prompt("[E] Reparar caja de fusibles" if not GameState.power_on else "[E] Recargar bateria de linterna")
 		"door":
 			hud.set_interact_prompt("[E] Asegurar puerta" if GameState.door_knocking else "Puerta cerrada con llave")
 		"drawer":
 			hud.set_interact_prompt("[E] Registrar cajon" if GameState.drawer_has_loot else "Cajon vacio")
+		"recorder":
+			hud.set_interact_prompt("[E] Reproducir grabadora de cinta" if GameState.recorder_available else "Grabadora (Solo estatica)")
+		"shadow":
+			hud.set_interact_prompt("Ilumina con la linterna [F]!" if not GameState.flashlight_on else "[E] Disipar sombra")
 		"table":
 			hud.set_interact_prompt("[E] Volver a sentarse en la mesa")
 		_:
@@ -152,6 +168,12 @@ func _try_interact() -> void:
 		"drawer":
 			var msg: String = GameState.search_drawer()
 			GameEvents.room_event_resolved.emit("DRAWER", msg)
+		"recorder":
+			var msg: String = GameState.use_tape_recorder()
+			GameEvents.room_event_resolved.emit("RECORDER", msg)
+		"shadow":
+			if GameState.flashlight_on:
+				GameState.resolve_corner_shadow()
 		"table":
 			GameState.set_seated(true)
 
@@ -179,6 +201,15 @@ func _on_power_state_changed(is_on: bool) -> void:
 	if mat:
 		mat.albedo_color = Color(0.15, 0.9, 0.25) if is_on else Color(0.95, 0.15, 0.15)
 		mat.emission = mat.albedo_color
+
+
+func _on_flashlight_changed(is_on: bool, _battery_pct: float) -> void:
+	flashlight.visible = is_on and GameState.play_mode == GameState.PlayMode.STANDING
+
+
+func _on_corner_shadow_changed(active: bool) -> void:
+	if corner_shadow:
+		corner_shadow.visible = active
 
 
 func _on_game_over(_won: bool, _reason: String, _seal: int, _shards: int) -> void:
