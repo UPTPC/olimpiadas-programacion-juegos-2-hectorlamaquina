@@ -4,6 +4,14 @@ extends Node
 
 enum PlayMode { SEATED, STANDING, GAME_OVER }
 
+const SEAL_TARGETS: Dictionary = {
+	1: 60,
+	2: 115,
+	3: 190,
+	4: 300,
+	5: 460,
+}
+
 const SEAL_CURSES: Dictionary = {
 	1: {"id": "NONE", "title": "El Despertar", "desc": "Sin maldicion adicional."},
 	2: {"id": "EXPENSIVE_REROLL", "title": "Ojos en la Nuca", "desc": "Re-tirar un dado cuesta 16 Cordura."},
@@ -19,9 +27,9 @@ var seal_curse_id: String = "NONE"
 var seal_curse_title: String = "El Despertar"
 var seal_curse_desc: String = "Sin maldicion adicional."
 
-var target_score: int = 30
+var target_score: int = 60
 var current_score: int = 0
-var turns_left: int = 5
+var turns_left: int = 4
 
 var soul: int = 100
 var max_soul: int = 100
@@ -108,9 +116,9 @@ func start_new_run() -> void:
 	play_mode = PlayMode.SEATED
 	seal_level = 1
 	_apply_seal_curse(1)
-	target_score = 30
+	target_score = int(SEAL_TARGETS[1])
 	current_score = 0
-	turns_left = 5
+	turns_left = 4
 	run_shards_earned = 0
 	_shadow_dmg_accum = 0.0
 
@@ -143,7 +151,7 @@ func start_new_run() -> void:
 	if SaveManager.get_upgrade_level("starter_relic") > 0:
 		active_relics.append(CardLibrary.create_random_relic(["cracked_lens"]))
 
-	var start_cards: int = 3 + SaveManager.get_upgrade_level("starter_cards")
+	var start_cards: int = 4 + SaveManager.get_upgrade_level("starter_cards")
 	hand_cards = CardLibrary.draw_random_cards(start_cards)
 	current_roll.clear()
 
@@ -154,6 +162,7 @@ func start_new_run() -> void:
 	GameEvents.shards_changed.emit(SaveManager.shards)
 	GameEvents.round_started.emit(seal_level, target_score)
 	_emit_stats()
+	_emit_seal_dialogue(1)
 
 
 func get_battery_percent() -> float:
@@ -316,6 +325,8 @@ func cash_in_roll() -> void:
 	GameEvents.combo_logged.emit(log_lines)
 	GameEvents.score_updated.emit(current_score, target_score)
 	_emit_stats()
+	if gained >= 40 and current_score < target_score:
+		GameEvents.dialogue_requested.emit("La Entidad", "Hmm... hueso y sangre bien mezclados. Veamos cuanto dura tu suerte.", true)
 	_check_round_progress()
 
 
@@ -325,10 +336,11 @@ func _check_round_progress() -> void:
 	elif turns_left <= 0:
 		damage_soul(35, "No alcanzaste la cuota del Sello a tiempo.")
 		if play_mode != PlayMode.GAME_OVER:
-			turns_left = 5
+			turns_left = 4
 			current_score = 0
 			has_rolled_this_turn = false
 			current_roll.clear()
+			GameEvents.dialogue_requested.emit("Tu", "Maldita sea... falle la cuota. Siento que me arranca algo por dentro.", false)
 			GameEvents.round_started.emit(seal_level, target_score)
 			_emit_stats()
 
@@ -343,9 +355,9 @@ func _advance_seal() -> void:
 		return
 
 	_apply_seal_curse(seal_level)
-	target_score = int(round(target_score * 1.45)) + 12
+	target_score = int(SEAL_TARGETS.get(seal_level, 460))
 	current_score = 0
-	turns_left = 5
+	turns_left = 4
 	has_rolled_this_turn = false
 	current_roll.clear()
 	drawer_has_loot = true
@@ -362,6 +374,7 @@ func _advance_seal() -> void:
 	AudioManager.play_entity_sting()
 	GameEvents.round_started.emit(seal_level, target_score)
 	_emit_stats()
+	_emit_seal_dialogue(seal_level)
 
 
 func _apply_seal_curse(level: int) -> void:
@@ -480,17 +493,34 @@ func _trigger_random_room_event() -> void:
 		AudioManager.play_power_down()
 		GameEvents.power_state_changed.emit(false)
 		GameEvents.room_event_triggered.emit("FUSE", "Se corto la luz. Levantate (Espacio) y repara los fusibles!")
+		GameEvents.dialogue_requested.emit("Tu", "Se fue la luz... Tengo que levantarme y revisar los fusibles.", false)
 	elif roll == 1 and not door_knocking:
 		door_knocking = true
 		door_threat = 15.0
 		AudioManager.play_door_knock()
 		GameEvents.door_threat_changed.emit(door_threat)
 		GameEvents.room_event_triggered.emit("DOOR", "Alguien golpea la puerta detras de ti. Ve a asegurarla!")
+		GameEvents.dialogue_requested.emit("La Entidad", "Alguien vino a buscarte... ¿Vas a dejar que entre?", true)
 	elif not corner_shadow_active:
 		corner_shadow_active = true
 		AudioManager.play_entity_sting()
 		GameEvents.corner_shadow_changed.emit(true)
 		GameEvents.room_event_triggered.emit("SHADOW", "Una sombra acecha en la esquina! Iluminala con tu linterna [F]!")
+		GameEvents.dialogue_requested.emit("Tu", "¿Que es esa silueta en la esquina? Necesito mi linterna.", false)
+
+
+func _emit_seal_dialogue(level: int) -> void:
+	match level:
+		1:
+			GameEvents.dialogue_requested.emit("Tu", "¿Donde estoy...? Esa cosa frente a la mesa no deja de mirarme.", false)
+		2:
+			GameEvents.dialogue_requested.emit("La Entidad", "Rompiste el primer sello... Ahora mis ojos pesan sobre tu nuca.", true)
+		3:
+			GameEvents.dialogue_requested.emit("La Entidad", "Tus huesos tiemblan, pero sigues jugando. Dejame mostrarte mi verdadera forma.", true)
+		4:
+			GameEvents.dialogue_requested.emit("Tu", "Se esta deformando... Cada vez cuesta mas pensar con claridad.", false)
+		5:
+			GameEvents.dialogue_requested.emit("La Entidad", "Ultimo sello. Si caes aqui, tu nombre se borrara de esta habitacion para siempre.", true)
 
 
 func _emit_stats() -> void:

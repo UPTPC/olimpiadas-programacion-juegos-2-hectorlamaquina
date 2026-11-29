@@ -47,7 +47,6 @@ func _ready() -> void:
 	_build_door_details(room, mat_wood_dark, mat_brass, mat_metal)
 	_build_fusebox_details(room, mat_metal)
 	_build_drawer_and_recorder_details(room, mat_wood_dark, mat_brass, mat_metal)
-	_upgrade_entity_visuals(room, mat_entity)
 
 
 func _make_pbr_material(

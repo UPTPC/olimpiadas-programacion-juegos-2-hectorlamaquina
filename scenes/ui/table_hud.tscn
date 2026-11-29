@@ -1,8 +1,9 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/table_hud.gd" id="1_hud"]
 [ext_resource type="Shader" path="res://shaders/horror_vhs.gdshader" id="2_vhs"]
 [ext_resource type="Script" path="res://scripts/ui/tutorial_controller.gd" id="3_tut"]
+[ext_resource type="Script" path="res://scripts/ui/dialogue_box.gd" id="4_dlg"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vhs"]
 shader = ExtResource("2_vhs")
@@ -230,9 +231,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 36.0
-offset_top = -275.0
+offset_top = -345.0
 offset_right = -36.0
-offset_bottom = -14.0
+offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_constants/separation = 8
@@ -465,3 +466,16 @@ offset_bottom = 35.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3_tut")
+
+[node name="DialogueBox" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -310.0
+offset_top = 132.0
+offset_right = 310.0
+offset_bottom = 208.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("4_dlg")
