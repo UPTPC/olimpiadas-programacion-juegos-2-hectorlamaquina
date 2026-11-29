@@ -2,15 +2,18 @@ extends CanvasLayer
 ## Interfaz de usuario para el modo Mesa (dados, cartas, sinergias) y modo De Pie (mira e interaccion).
 
 @onready var vhs_overlay: ColorRect = $VHSOverlay
-@onready var seal_label: Label = $TopBar/HBox/SealLabel
-@onready var score_label: Label = $TopBar/HBox/ScoreLabel
-@onready var turns_label: Label = $TopBar/HBox/TurnsLabel
-@onready var soul_label: Label = $TopBar/HBox/SoulLabel
-@onready var sanity_label: Label = $TopBar/HBox/SanityLabel
-@onready var shards_label: Label = $TopBar/HBox/ShardsLabel
-@onready var altar_open_btn: Button = $TopBar/HBox/AltarOpenButton
-@onready var relics_label: Label = $TopBar/RelicsLabel
-@onready var curse_label: Label = $TopBar/CurseLabel
+@onready var seal_label: Label = $TopBarPanel/TopBar/HBox/SealLabel
+@onready var score_label: Label = $TopBarPanel/TopBar/HBox/ScoreBox/ScoreLabel
+@onready var score_bar: ProgressBar = $TopBarPanel/TopBar/HBox/ScoreBox/ScoreBar
+@onready var turns_label: Label = $TopBarPanel/TopBar/HBox/TurnsLabel
+@onready var soul_icons_label: Label = $TopBarPanel/TopBar/HBox/SoulBox/SoulIcons
+@onready var soul_label: Label = $TopBarPanel/TopBar/HBox/SoulBox/SoulLabel
+@onready var sanity_label: Label = $TopBarPanel/TopBar/HBox/SanityBox/SanityLabel
+@onready var sanity_bar: ProgressBar = $TopBarPanel/TopBar/HBox/SanityBox/SanityBar
+@onready var shards_label: Label = $TopBarPanel/TopBar/HBox/ShardsLabel
+@onready var altar_open_btn: Button = $TopBarPanel/TopBar/HBox/AltarOpenButton
+@onready var relics_label: Label = $TopBarPanel/TopBar/InfoRow/RelicsLabel
+@onready var curse_label: Label = $TopBarPanel/TopBar/InfoRow/CurseLabel
 
 @onready var alert_label: Label = $AlertBanner
 @onready var seated_panel: VBoxContainer = $SeatedPanel
@@ -19,7 +22,7 @@ extends CanvasLayer
 @onready var cash_btn: Button = $SeatedPanel/ControlsRow/CashButton
 @onready var stand_btn: Button = $SeatedPanel/ControlsRow/StandButton
 @onready var hand_container: HBoxContainer = $SeatedPanel/HandRow
-@onready var combo_log_label: Label = $SeatedPanel/ComboLog
+@onready var combo_log_label: Label = $SeatedPanel/LogPanel/ComboLog
 
 @onready var standing_hud: Control = $StandingHUD
 @onready var interact_prompt: Label = $StandingHUD/InteractPrompt
@@ -121,6 +124,8 @@ func _on_mode_changed(is_seated: bool) -> void:
 func _on_round_started(seal_level: int, target_score: int) -> void:
 	seal_label.text = "Sello %d/5" % seal_level
 	score_label.text = "Puntos: 0 / %d" % target_score
+	score_bar.max_value = float(max(1, target_score))
+	score_bar.value = 0.0
 	shards_label.text = "Fragmentos: %d" % SaveManager.shards
 	var relic_names: Array[String] = []
 	for r in GameState.active_relics:
@@ -132,16 +137,35 @@ func _on_round_started(seal_level: int, target_score: int) -> void:
 
 func _on_score_updated(current_score: int, target_score: int) -> void:
 	score_label.text = "Puntos: %d / %d" % [current_score, target_score]
+	score_bar.max_value = float(max(1, target_score))
+	score_bar.value = float(min(current_score, target_score))
 
 
 func _on_stats_updated(soul: int, max_soul: int, sanity: int, max_sanity_val: int, turns_left: int) -> void:
-	soul_label.text = "Alma: %d/%d" % [soul, max_soul]
+	var icons: String = ""
+	for i in range(max_soul):
+		icons += ("♥ " if i < soul else "♡ ")
+	soul_icons_label.text = icons.strip_edges()
+	soul_label.text = "%d/%d" % [soul, max_soul]
+
 	sanity_label.text = "Cordura: %d/%d" % [sanity, max_sanity_val]
+	sanity_bar.max_value = float(max(1, max_sanity_val))
+	sanity_bar.value = float(sanity)
+
+	var ratio: float = clamp(float(sanity) / float(max(1, max_sanity_val)), 0.0, 1.0)
+	var fill_style := sanity_bar.get_theme_stylebox("fill") as StyleBoxFlat
+	if fill_style:
+		if ratio > 0.55:
+			fill_style.bg_color = Color(0.28, 0.74, 0.86, 0.95)
+		elif ratio > 0.3:
+			fill_style.bg_color = Color(0.88, 0.62, 0.22, 0.95)
+		else:
+			fill_style.bg_color = Color(0.9, 0.2, 0.24, 0.95)
+
 	turns_label.text = "Turnos: %d" % turns_left
 	var mat := vhs_overlay.material as ShaderMaterial
 	if mat:
-		var ratio: float = float(sanity) / float(max(1, max_sanity_val))
-		mat.set_shader_parameter("sanity_ratio", clamp(ratio, 0.0, 1.0))
+		mat.set_shader_parameter("sanity_ratio", ratio)
 
 
 func _on_flashlight_changed(is_on: bool, battery_pct: float) -> void:

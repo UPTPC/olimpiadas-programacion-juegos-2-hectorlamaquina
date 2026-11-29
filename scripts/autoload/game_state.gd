@@ -19,12 +19,12 @@ var seal_curse_id: String = "NONE"
 var seal_curse_title: String = "El Despertar"
 var seal_curse_desc: String = "Sin maldicion adicional."
 
-var target_score: int = 35
+var target_score: int = 30
 var current_score: int = 0
-var turns_left: int = 4
+var turns_left: int = 5
 
-var soul: int = 3
-var max_soul: int = 3
+var soul: int = 4
+var max_soul: int = 4
 var sanity: int = 100
 var max_sanity: int = 100
 var run_shards_earned: int = 0
@@ -47,7 +47,7 @@ var hand_cards: Array[CardData] = []
 var active_relics: Array[RelicData] = []
 var has_rolled_this_turn: bool = false
 
-var _event_cooldown: float = 14.0
+var _event_cooldown: float = 24.0
 var _battery_emit_accum: float = 0.0
 
 
@@ -60,23 +60,23 @@ func _process(delta: float) -> void:
 		return
 
 	if not power_on:
-		sanity = max(0, int(sanity - delta * 2.2))
+		sanity = max(0, int(sanity - delta * 1.1))
 		if sanity <= 0:
 			_trigger_sanity_collapse()
 
 	if corner_shadow_active:
-		sanity = max(0, int(sanity - delta * 2.8))
+		sanity = max(0, int(sanity - delta * 1.3))
 		if sanity <= 0:
 			_trigger_sanity_collapse()
 
 	if play_mode == PlayMode.STANDING and flashlight_on:
-		flashlight_battery = max(0.0, flashlight_battery - delta * 5.2)
+		flashlight_battery = max(0.0, flashlight_battery - delta * 4.0)
 		if flashlight_battery <= 0.0:
 			flashlight_on = false
 			AudioManager.play_switch_click()
 			GameEvents.flashlight_changed.emit(false, 0.0)
 	elif play_mode == PlayMode.SEATED and power_on and flashlight_battery < max_flashlight_battery:
-		flashlight_battery = min(max_flashlight_battery, flashlight_battery + delta * 8.5)
+		flashlight_battery = min(max_flashlight_battery, flashlight_battery + delta * 10.0)
 
 	_battery_emit_accum += delta
 	if _battery_emit_accum >= 0.25:
@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 		GameEvents.flashlight_changed.emit(flashlight_on, get_battery_percent())
 
 	if door_knocking:
-		door_threat = min(100.0, door_threat + delta * 6.5)
+		door_threat = min(100.0, door_threat + delta * 3.2)
 		GameEvents.door_threat_changed.emit(door_threat)
 		if door_threat >= 100.0:
 			door_knocking = false
@@ -94,7 +94,7 @@ func _process(delta: float) -> void:
 
 	_event_cooldown -= delta
 	if _event_cooldown <= 0.0:
-		_event_cooldown = randf_range(10.0, 17.0) if seal_curse_id == "FINAL_PACT" else randf_range(16.0, 26.0)
+		_event_cooldown = randf_range(18.0, 26.0) if seal_curse_id == "FINAL_PACT" else randf_range(26.0, 38.0)
 		_trigger_random_room_event()
 
 
@@ -102,12 +102,12 @@ func start_new_run() -> void:
 	play_mode = PlayMode.SEATED
 	seal_level = 1
 	_apply_seal_curse(1)
-	target_score = 35
+	target_score = 30
 	current_score = 0
-	turns_left = 4
+	turns_left = 5
 	run_shards_earned = 0
 
-	max_soul = 3 + SaveManager.get_upgrade_level("max_soul")
+	max_soul = 4 + SaveManager.get_upgrade_level("max_soul")
 	soul = max_soul
 	max_sanity = 100 + SaveManager.get_upgrade_level("max_sanity") * 15
 	sanity = max_sanity
@@ -124,7 +124,7 @@ func start_new_run() -> void:
 	recorder_available = true
 	recorder_buff_active = false
 	has_rolled_this_turn = false
-	_event_cooldown = 14.0
+	_event_cooldown = 24.0
 
 	dice_pool = CardLibrary.create_starter_dice()
 	if SaveManager.get_upgrade_level("gold_luck") > 0 and dice_pool.size() > 1:
@@ -318,7 +318,7 @@ func _check_round_progress() -> void:
 	elif turns_left <= 0:
 		damage_soul(1, "No alcanzaste la cuota del Sello a tiempo.")
 		if play_mode != PlayMode.GAME_OVER:
-			turns_left = 4
+			turns_left = 5
 			current_score = 0
 			has_rolled_this_turn = false
 			current_roll.clear()
@@ -336,14 +336,14 @@ func _advance_seal() -> void:
 		return
 
 	_apply_seal_curse(seal_level)
-	target_score = int(round(target_score * 1.65)) + 15
+	target_score = int(round(target_score * 1.45)) + 12
 	current_score = 0
-	turns_left = 4
+	turns_left = 5
 	has_rolled_this_turn = false
 	current_roll.clear()
 	drawer_has_loot = true
 	recorder_available = true
-	change_sanity(15)
+	change_sanity(25)
 
 	if seal_level % 2 == 0:
 		var owned_ids: Array[String] = []
@@ -452,7 +452,7 @@ func _grant_shards(amount: int) -> void:
 
 
 func _trigger_sanity_collapse() -> void:
-	sanity = int(float(max_sanity) * 0.45)
+	sanity = int(float(max_sanity) * 0.60)
 	damage_soul(1, "Tu cordura se hizo pedazos en la oscuridad.")
 
 

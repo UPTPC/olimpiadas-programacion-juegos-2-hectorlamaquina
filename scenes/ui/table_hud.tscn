@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/table_hud.gd" id="1_hud"]
 [ext_resource type="Shader" path="res://shaders/horror_vhs.gdshader" id="2_vhs"]
@@ -7,6 +7,64 @@
 shader = ExtResource("2_vhs")
 shader_parameter/sanity_ratio = 1.0
 shader_parameter/power_on = 1.0
+
+[sub_resource type="StyleBoxFlat" id="Style_topbar"]
+bg_color = Color(0.04, 0.035, 0.048, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.38, 0.18, 0.2, 0.72)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Style_bar_bg"]
+bg_color = Color(0.08, 0.07, 0.09, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.22, 0.26, 0.8)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="Style_score_fill"]
+bg_color = Color(0.82, 0.64, 0.24, 0.95)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="Style_sanity_fill"]
+bg_color = Color(0.28, 0.74, 0.86, 0.95)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="Style_log_bg"]
+bg_color = Color(0.04, 0.035, 0.045, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.26, 0.2, 0.22, 0.55)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 12.0
+content_margin_top = 5.0
+content_margin_right = 12.0
+content_margin_bottom = 5.0
 
 [node name="TableHUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -20,77 +78,132 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="TopBar" type="VBoxContainer" parent="."]
+[node name="TopBarPanel" type="PanelContainer" parent="."]
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 18.0
-offset_top = 12.0
-offset_right = -18.0
-offset_bottom = 78.0
+offset_left = 16.0
+offset_top = 10.0
+offset_right = -16.0
+offset_bottom = 88.0
 grow_horizontal = 2
+theme_override_styles/panel = SubResource("Style_topbar")
 
-[node name="HBox" type="HBoxContainer" parent="TopBar"]
+[node name="TopBar" type="VBoxContainer" parent="TopBarPanel"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 5
 
-[node name="SealLabel" type="Label" parent="TopBar/HBox"]
+[node name="HBox" type="HBoxContainer" parent="TopBarPanel/TopBar"]
 layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="SealLabel" type="Label" parent="TopBarPanel/TopBar/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.36, 1)
 theme_override_font_sizes/font_size = 18
 text = "Sello 1/5"
 
-[node name="ScoreLabel" type="Label" parent="TopBar/HBox"]
+[node name="ScoreBox" type="VBoxContainer" parent="TopBarPanel/TopBar/HBox"]
+custom_minimum_size = Vector2(185, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Puntos: 0 / 35"
+theme_override_constants/separation = 2
 
-[node name="TurnsLabel" type="Label" parent="TopBar/HBox"]
+[node name="ScoreLabel" type="Label" parent="TopBarPanel/TopBar/HBox/ScoreBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Turnos: 4"
+theme_override_font_sizes/font_size = 14
+text = "Puntos: 0 / 30"
 
-[node name="SoulLabel" type="Label" parent="TopBar/HBox"]
+[node name="ScoreBar" type="ProgressBar" parent="TopBarPanel/TopBar/HBox/ScoreBox"]
+custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.25, 0.3, 1)
-theme_override_font_sizes/font_size = 18
-text = "Alma: 3/3"
+theme_override_styles/background = SubResource("Style_bar_bg")
+theme_override_styles/fill = SubResource("Style_score_fill")
+max_value = 30.0
+show_percentage = false
 
-[node name="SanityLabel" type="Label" parent="TopBar/HBox"]
+[node name="TurnsLabel" type="Label" parent="TopBarPanel/TopBar/HBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.8, 0.9, 1)
-theme_override_font_sizes/font_size = 18
-text = "Cordura: 100%"
+theme_override_colors/font_color = Color(0.9, 0.88, 0.84, 1)
+theme_override_font_sizes/font_size = 16
+text = "Turnos: 5"
 
-[node name="ShardsLabel" type="Label" parent="TopBar/HBox"]
+[node name="SoulBox" type="HBoxContainer" parent="TopBarPanel/TopBar/HBox"]
 layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SoulIcons" type="Label" parent="TopBarPanel/TopBar/HBox/SoulBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.22, 0.28, 1)
 theme_override_font_sizes/font_size = 18
+text = "♥ ♥ ♥ ♥"
+
+[node name="SoulLabel" type="Label" parent="TopBarPanel/TopBar/HBox/SoulBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.45, 0.48, 1)
+theme_override_font_sizes/font_size = 14
+text = "4/4"
+
+[node name="SanityBox" type="VBoxContainer" parent="TopBarPanel/TopBar/HBox"]
+custom_minimum_size = Vector2(175, 0)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="SanityLabel" type="Label" parent="TopBarPanel/TopBar/HBox/SanityBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.86, 0.94, 1)
+theme_override_font_sizes/font_size = 14
+text = "Cordura: 100/100"
+
+[node name="SanityBar" type="ProgressBar" parent="TopBarPanel/TopBar/HBox/SanityBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("Style_bar_bg")
+theme_override_styles/fill = SubResource("Style_sanity_fill")
+value = 100.0
+show_percentage = false
+
+[node name="ShardsLabel" type="Label" parent="TopBarPanel/TopBar/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.48, 0.86, 0.78, 1)
+theme_override_font_sizes/font_size = 15
 text = "Fragmentos: 0"
+horizontal_alignment = 2
 
-[node name="AltarOpenButton" type="Button" parent="TopBar/HBox"]
+[node name="AltarOpenButton" type="Button" parent="TopBarPanel/TopBar/HBox"]
+custom_minimum_size = Vector2(96, 30)
 layout_mode = 2
 text = "Altar"
 
-[node name="RelicsLabel" type="Label" parent="TopBar"]
+[node name="InfoRow" type="HBoxContainer" parent="TopBarPanel/TopBar"]
 layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="RelicsLabel" type="Label" parent="TopBarPanel/TopBar/InfoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.85, 0.72, 0.42, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Reliquias: Lente Agrietada"
 
-[node name="CurseLabel" type="Label" parent="TopBar"]
+[node name="CurseLabel" type="Label" parent="TopBarPanel/TopBar/InfoRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.42, 0.56, 1)
+theme_override_colors/font_color = Color(0.92, 0.44, 0.56, 1)
 theme_override_font_sizes/font_size = 13
-text = "Maldicion: El Despertar — Sin maldicion adicional."
+text = "Maldicion [El Despertar]: Sin maldicion adicional."
 
 [node name="AlertBanner" type="Label" parent="."]
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -380.0
-offset_top = 84.0
-offset_right = 380.0
-offset_bottom = 118.0
+offset_left = -420.0
+offset_top = 98.0
+offset_right = 420.0
+offset_bottom = 132.0
 grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0.32, 0.28, 1)
+theme_override_colors/font_color = Color(1, 0.36, 0.3, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 
@@ -102,14 +215,19 @@ anchor_bottom = 1.0
 offset_left = 36.0
 offset_top = -275.0
 offset_right = -36.0
-offset_bottom = -16.0
+offset_bottom = -14.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="ComboLog" type="Label" parent="SeatedPanel"]
+[node name="LogPanel" type="PanelContainer" parent="SeatedPanel"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.85, 0.65, 1)
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("Style_log_bg")
+
+[node name="ComboLog" type="Label" parent="SeatedPanel/LogPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.86, 0.68, 1)
 theme_override_font_sizes/font_size = 14
 text = "Tira los dados para comenzar tu turno."
 horizontal_alignment = 1
@@ -185,23 +303,10 @@ offset_right = 260.0
 offset_bottom = 60.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 17
-horizontal_alignment = 1
-
-[node name="ControlsHint" type="Label" parent="StandingHUD"]
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -280.0
-offset_top = -38.0
-offset_right = 280.0
-offset_bottom = -12.0
-grow_horizontal = 2
-grow_vertical = 0
-text = "[WASD] Mover | [E] Interactuar | [F] Linterna | [Espacio] Sentarse"
 horizontal_alignment = 1
 
 [node name="BatteryLabel" type="Label" parent="StandingHUD"]
@@ -222,6 +327,22 @@ theme_override_font_sizes/font_size = 15
 text = "Linterna: 100% (Apagada)"
 horizontal_alignment = 1
 
+[node name="ControlsHint" type="Label" parent="StandingHUD"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -38.0
+offset_right = 280.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "[WASD] Mover | [E] Interactuar | [F] Linterna | [Espacio] Sentarse"
+horizontal_alignment = 1
+
 [node name="EndScreen" type="PanelContainer" parent="."]
 visible = false
 anchors_preset = 8
@@ -230,15 +351,16 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -260.0
-offset_top = -130.0
+offset_top = -145.0
 offset_right = 260.0
-offset_bottom = 130.0
+offset_bottom = 145.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_styles/panel = SubResource("Style_topbar")
 
 [node name="VBox" type="VBoxContainer" parent="EndScreen"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="EndTitle" type="Label" parent="EndScreen/VBox"]
@@ -279,6 +401,7 @@ offset_right = 310.0
 offset_bottom = 220.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_styles/panel = SubResource("Style_topbar")
 
 [node name="VBox" type="VBoxContainer" parent="AltarPanel"]
 layout_mode = 2
