@@ -1,0 +1,233 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/table_hud.gd" id="1_hud"]
+[ext_resource type="Shader" path="res://shaders/horror_vhs.gdshader" id="2_vhs"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vhs"]
+shader = ExtResource("2_vhs")
+shader_parameter/sanity_ratio = 1.0
+shader_parameter/power_on = 1.0
+
+[node name="TableHUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="VHSOverlay" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_vhs")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopBar" type="VBoxContainer" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 18.0
+offset_top = 12.0
+offset_right = -18.0
+offset_bottom = 78.0
+grow_horizontal = 2
+
+[node name="HBox" type="HBoxContainer" parent="TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="SealLabel" type="Label" parent="TopBar/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Sello 1/5"
+
+[node name="ScoreLabel" type="Label" parent="TopBar/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Puntos: 0 / 35"
+
+[node name="TurnsLabel" type="Label" parent="TopBar/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Turnos: 4"
+
+[node name="SoulLabel" type="Label" parent="TopBar/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.25, 0.3, 1)
+theme_override_font_sizes/font_size = 18
+text = "Alma: 3/3"
+
+[node name="SanityLabel" type="Label" parent="TopBar/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 18
+text = "Cordura: 100%"
+
+[node name="ShardsLabel" type="Label" parent="TopBar/HBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Fragmentos: 0"
+
+[node name="RelicsLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.72, 0.42, 1)
+theme_override_font_sizes/font_size = 14
+text = "Reliquias: Lente Agrietada"
+
+[node name="AlertBanner" type="Label" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -380.0
+offset_top = 84.0
+offset_right = 380.0
+offset_bottom = 118.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.32, 0.28, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+
+[node name="SeatedPanel" type="VBoxContainer" parent="."]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = -275.0
+offset_right = -36.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 10
+
+[node name="ComboLog" type="Label" parent="SeatedPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.85, 0.65, 1)
+theme_override_font_sizes/font_size = 14
+text = "Tira los dados para comenzar tu turno."
+horizontal_alignment = 1
+
+[node name="DiceRow" type="HBoxContainer" parent="SeatedPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ControlsRow" type="HBoxContainer" parent="SeatedPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="RollButton" type="Button" parent="SeatedPanel/ControlsRow"]
+custom_minimum_size = Vector2(150, 38)
+layout_mode = 2
+text = "Tirar Dados"
+
+[node name="CashButton" type="Button" parent="SeatedPanel/ControlsRow"]
+custom_minimum_size = Vector2(150, 38)
+layout_mode = 2
+text = "Cobrar Tirada"
+
+[node name="StandButton" type="Button" parent="SeatedPanel/ControlsRow"]
+custom_minimum_size = Vector2(190, 38)
+layout_mode = 2
+text = "Levantarse (Espacio)"
+
+[node name="HandRow" type="HBoxContainer" parent="SeatedPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="StandingHUD" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Reticle" type="Label" parent="StandingHUD"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -10.0
+offset_top = -14.0
+offset_right = 10.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 20
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InteractPrompt" type="Label" parent="StandingHUD"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = 28.0
+offset_right = 260.0
+offset_bottom = 60.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+
+[node name="ControlsHint" type="Label" parent="StandingHUD"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -38.0
+offset_right = 280.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "[WASD] Mover | [E] Interactuar | [F] Linterna | [Espacio] Sentarse"
+horizontal_alignment = 1
+
+[node name="EndScreen" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -130.0
+offset_right = 260.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="EndScreen"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="EndTitle" type="Label" parent="EndScreen/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.22, 0.25, 1)
+theme_override_font_sizes/font_size = 26
+text = "FIN DE LA PARTIDA"
+horizontal_alignment = 1
+
+[node name="EndReason" type="Label" parent="EndScreen/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="RestartButton" type="Button" parent="EndScreen/VBox"]
+custom_minimum_size = Vector2(180, 42)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Jugar de Nuevo"

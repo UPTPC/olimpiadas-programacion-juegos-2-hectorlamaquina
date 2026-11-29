@@ -1,0 +1,243 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/main/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/ui/table_hud.tscn" id="2_hud"]
+
+[sub_resource type="Environment" id="Environment_horror"]
+background_mode = 1
+background_color = Color(0.015, 0.015, 0.025, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.08, 0.08, 0.12, 1)
+ambient_light_energy = 0.35
+fog_enabled = true
+fog_light_color = Color(0.03, 0.03, 0.05, 1)
+fog_density = 0.075
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
+albedo_color = Color(0.11, 0.1, 0.12, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.08, 0.06, 0.05, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.22, 0.13, 0.08, 1)
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="Mat_entity"]
+albedo_color = Color(0.03, 0.03, 0.04, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Mat_eye"]
+albedo_color = Color(0.95, 0.15, 0.15, 1)
+emission_enabled = true
+emission = Color(0.95, 0.12, 0.12, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_led"]
+albedo_color = Color(0.15, 0.9, 0.25, 1)
+emission_enabled = true
+emission = Color(0.15, 0.9, 0.25, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="CapsuleShape3D" id="Capsule_player"]
+radius = 0.35
+height = 1.7
+
+[sub_resource type="BoxShape3D" id="Box_table_interact"]
+size = Vector3(1.8, 0.9, 1.2)
+
+[sub_resource type="BoxShape3D" id="Box_fuse"]
+size = Vector3(0.25, 0.65, 0.55)
+
+[sub_resource type="BoxShape3D" id="Box_door"]
+size = Vector3(1.3, 2.3, 0.25)
+
+[sub_resource type="BoxShape3D" id="Box_drawer"]
+size = Vector3(0.6, 0.95, 1.1)
+
+[sub_resource type="BoxMesh" id="Mesh_box"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_horror")
+
+[node name="Room" type="Node3D" parent="."]
+
+[node name="Floor" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+use_collision = true
+size = Vector3(8, 0.2, 8)
+material = SubResource("Mat_floor")
+
+[node name="Ceiling" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
+use_collision = true
+size = Vector3(8, 0.2, 8)
+material = SubResource("Mat_wall")
+
+[node name="WallNorth" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -4)
+use_collision = true
+size = Vector3(8, 3.2, 0.2)
+material = SubResource("Mat_wall")
+
+[node name="WallSouth" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 4)
+use_collision = true
+size = Vector3(8, 3.2, 0.2)
+material = SubResource("Mat_wall")
+
+[node name="WallWest" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.6, 0)
+use_collision = true
+size = Vector3(0.2, 3.2, 8)
+material = SubResource("Mat_wall")
+
+[node name="WallEast" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.6, 0)
+use_collision = true
+size = Vector3(0.2, 3.2, 8)
+material = SubResource("Mat_wall")
+
+[node name="OverheadLamp" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, -0.1)
+
+[node name="SpotLight3D" type="SpotLight3D" parent="Room/OverheadLamp"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+light_color = Color(1, 0.88, 0.7, 1)
+light_energy = 4.2
+shadow_enabled = true
+spot_range = 6.5
+spot_angle = 44.0
+
+[node name="Table" type="Node3D" parent="Room"]
+
+[node name="TableTop" type="CSGBox3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
+use_collision = true
+size = Vector3(1.8, 0.1, 1.15)
+material = SubResource("Mat_wood")
+
+[node name="TableLeg1" type="CSGBox3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.78, 0.37, -0.45)
+size = Vector3(0.1, 0.74, 0.1)
+material = SubResource("Mat_wood")
+
+[node name="TableLeg2" type="CSGBox3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.78, 0.37, -0.45)
+size = Vector3(0.1, 0.74, 0.1)
+material = SubResource("Mat_wood")
+
+[node name="TableLeg3" type="CSGBox3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.78, 0.37, 0.45)
+size = Vector3(0.1, 0.74, 0.1)
+material = SubResource("Mat_wood")
+
+[node name="TableLeg4" type="CSGBox3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.78, 0.37, 0.45)
+size = Vector3(0.1, 0.74, 0.1)
+material = SubResource("Mat_wood")
+
+[node name="CandleLight" type="OmniLight3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.58, 0.96, -0.22)
+light_color = Color(1, 0.62, 0.25, 1)
+light_energy = 1.2
+omni_range = 2.8
+
+[node name="TableInteract" type="StaticBody3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+metadata/interact_id = "table"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Room/Table/TableInteract"]
+shape = SubResource("Box_table_interact")
+
+[node name="Entity" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -1.25)
+
+[node name="Torso" type="CSGBox3D" parent="Room/Entity"]
+size = Vector3(0.65, 0.95, 0.35)
+material = SubResource("Mat_entity")
+
+[node name="Head" type="CSGSphere3D" parent="Room/Entity"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
+radius = 0.24
+material = SubResource("Mat_entity")
+
+[node name="EyeLeft" type="CSGSphere3D" parent="Room/Entity"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0.7, 0.21)
+radius = 0.032
+material = SubResource("Mat_eye")
+
+[node name="EyeRight" type="CSGSphere3D" parent="Room/Entity"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 0.7, 0.21)
+radius = 0.032
+material = SubResource("Mat_eye")
+
+[node name="FuseBox" type="StaticBody3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.82, 1.45, -0.4)
+metadata/interact_id = "fuse_box"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Room/FuseBox"]
+shape = SubResource("Box_fuse")
+
+[node name="BoxMesh" type="MeshInstance3D" parent="Room/FuseBox"]
+transform = Transform3D(0.18, 0, 0, 0, 0.58, 0, 0, 0, 0.45, 0, 0, 0)
+mesh = SubResource("Mesh_box")
+
+[node name="StatusLED" type="MeshInstance3D" parent="Room/FuseBox"]
+transform = Transform3D(0.05, 0, 0, 0, 0.08, 0, 0, 0, 0.08, 0.1, 0.18, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_led")
+
+[node name="LockedDoor" type="StaticBody3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 3.84)
+metadata/interact_id = "door"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Room/LockedDoor"]
+shape = SubResource("Box_door")
+
+[node name="DoorMesh" type="MeshInstance3D" parent="Room/LockedDoor"]
+transform = Transform3D(1.2, 0, 0, 0, 2.25, 0, 0, 0, 0.12, 0, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="StorageDrawer" type="StaticBody3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0.48, -0.6)
+metadata/interact_id = "drawer"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Room/StorageDrawer"]
+shape = SubResource("Box_drawer")
+
+[node name="DrawerMesh" type="MeshInstance3D" parent="Room/StorageDrawer"]
+transform = Transform3D(0.55, 0, 0, 0, 0.9, 0, 0, 0, 1.05, 0, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 1.15)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+shape = SubResource("Capsule_player")
+
+[node name="Head" type="Node3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player/Head"]
+current = true
+fov = 72.0
+
+[node name="Flashlight" type="SpotLight3D" parent="Player/Head/Camera3D"]
+visible = false
+light_color = Color(0.92, 0.95, 1, 1)
+light_energy = 5.0
+spot_range = 10.0
+spot_angle = 32.0
+
+[node name="InteractRay" type="RayCast3D" parent="Player/Head/Camera3D"]
+target_position = Vector3(0, 0, -2.6)
+
+[node name="TableHUD" parent="." instance=ExtResource("2_hud")]

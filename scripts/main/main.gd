@@ -1,0 +1,168 @@
+extends Node3D
+## Controlador principal de la habitacion 3D, jugador en primera persona,
+## iluminacion dinamica de terror e interacciones con el entorno.
+
+const MOVE_SPEED := 3.6
+const MOUSE_SENS := 0.0024
+
+@onready var player: CharacterBody3D = $Player
+@onready var head: Node3D = $Player/Head
+@onready var camera: Camera3D = $Player/Head/Camera3D
+@onready var flashlight: SpotLight3D = $Player/Head/Camera3D/Flashlight
+@onready var interact_ray: RayCast3D = $Player/Head/Camera3D/InteractRay
+@onready var overhead_light: SpotLight3D = $Room/OverheadLamp/SpotLight3D
+@onready var candle_light: OmniLight3D = $Room/Table/CandleLight
+@onready var entity_node: Node3D = $Room/Entity
+@onready var fuse_led: MeshInstance3D = $Room/FuseBox/StatusLED
+@onready var door_mesh: MeshInstance3D = $Room/LockedDoor/DoorMesh
+@onready var hud: CanvasLayer = $TableHUD
+
+var _seated_pos := Vector3(0.0, 0.95, 1.15)
+var _stand_pos := Vector3(0.0, 0.95, 1.95)
+var _lamp_time: float = 0.0
+var _pitch: float = 0.0
+
+
+func _ready() -> void:
+	GameEvents.mode_changed.connect(_on_mode_changed)
+	GameEvents.power_state_changed.connect(_on_power_state_changed)
+	GameEvents.game_over.connect(_on_game_over)
+	_on_mode_changed(true)
+	_on_power_state_changed(GameState.power_on)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if GameState.play_mode == GameState.PlayMode.GAME_OVER:
+		return
+
+	if event.is_action_pressed("stand_or_sit"):
+		var going_seated: bool = GameState.play_mode != GameState.PlayMode.SEATED
+		GameState.set_seated(going_seated)
+		return
+
+	if GameState.play_mode == GameState.PlayMode.STANDING:
+		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			player.rotate_y(-event.relative.x * MOUSE_SENS)
+			_pitch = clamp(_pitch - event.relative.y * MOUSE_SENS, -1.25, 1.25)
+			head.rotation.x = _pitch
+		elif event.is_action_pressed("toggle_flashlight"):
+			GameState.flashlight_on = not GameState.flashlight_on
+			flashlight.visible = GameState.flashlight_on
+			AudioManager.play_switch_click()
+		elif event.is_action_pressed("interact"):
+			_try_interact()
+
+
+func _physics_process(delta: float) -> void:
+	_animate_atmosphere(delta)
+
+	if GameState.play_mode != GameState.PlayMode.STANDING:
+		return
+
+	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var basis: Basis = player.global_transform.basis
+	var direction: Vector3 = (basis.z * input_dir.y + basis.x * input_dir.x).normalized()
+
+	player.velocity.x = direction.x * MOVE_SPEED
+	player.velocity.z = direction.z * MOVE_SPEED
+	player.velocity.y = 0.0
+	player.move_and_slide()
+
+	_update_interact_prompt()
+
+
+func _animate_atmosphere(delta: float) -> void:
+	_lamp_time += delta
+	if GameState.power_on:
+		var flicker: float = 1.0 if randf() > 0.015 else 0.45
+		overhead_light.light_energy = 4.2 * flicker
+		overhead_light.rotation.z = sin(_lamp_time * 1.4) * 0.04
+	else:
+		overhead_light.light_energy = 0.0
+
+	candle_light.light_energy = 1.15 + sin(_lamp_time * 7.5) * 0.12
+
+	if GameState.play_mode == GameState.PlayMode.SEATED:
+		camera.position.y = sin(_lamp_time * 1.6) * 0.012
+	else:
+		camera.position.y = 0.0
+
+	if entity_node:
+		entity_node.position.y = 1.05 + sin(_lamp_time * 1.1) * 0.025
+
+	if GameState.door_knocking and door_mesh:
+		door_mesh.position.z = sin(_lamp_time * 32.0) * 0.012
+	elif door_mesh:
+		door_mesh.position.z = 0.0
+
+
+func _update_interact_prompt() -> void:
+	if not interact_ray.is_colliding():
+		hud.set_interact_prompt("")
+		return
+	var collider := interact_ray.get_collider()
+	if collider == null or not collider.has_meta("interact_id"):
+		hud.set_interact_prompt("")
+		return
+
+	var id: String = collider.get_meta("interact_id")
+	match id:
+		"fuse_box":
+			hud.set_interact_prompt("[E] Reparar caja de fusibles" if not GameState.power_on else "Caja de fusibles (Activa)")
+		"door":
+			hud.set_interact_prompt("[E] Asegurar puerta" if GameState.door_knocking else "Puerta cerrada con llave")
+		"drawer":
+			hud.set_interact_prompt("[E] Registrar cajon" if GameState.drawer_has_loot else "Cajon vacio")
+		"table":
+			hud.set_interact_prompt("[E] Volver a sentarse en la mesa")
+		_:
+			hud.set_interact_prompt("")
+
+
+func _try_interact() -> void:
+	if not interact_ray.is_colliding():
+		return
+	var collider := interact_ray.get_collider()
+	if collider == null or not collider.has_meta("interact_id"):
+		return
+
+	var id: String = collider.get_meta("interact_id")
+	match id:
+		"fuse_box":
+			GameState.resolve_fuse_box()
+		"door":
+			GameState.resolve_door_check()
+		"drawer":
+			var msg: String = GameState.search_drawer()
+			GameEvents.room_event_resolved.emit("DRAWER", msg)
+		"table":
+			GameState.set_seated(true)
+
+
+func _on_mode_changed(is_seated: bool) -> void:
+	if GameState.play_mode == GameState.PlayMode.GAME_OVER:
+		return
+	if is_seated:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		player.global_position = _seated_pos
+		player.rotation = Vector3.ZERO
+		_pitch = -0.22
+		head.rotation.x = _pitch
+		flashlight.visible = false
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		player.global_position = _stand_pos
+		_pitch = 0.0
+		head.rotation.x = 0.0
+		flashlight.visible = GameState.flashlight_on
+
+
+func _on_power_state_changed(is_on: bool) -> void:
+	var mat := fuse_led.get_active_material(0) as StandardMaterial3D
+	if mat:
+		mat.albedo_color = Color(0.15, 0.9, 0.25) if is_on else Color(0.95, 0.15, 0.15)
+		mat.emission = mat.albedo_color
+
+
+func _on_game_over(_won: bool, _reason: String, _seal: int, _shards: int) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
