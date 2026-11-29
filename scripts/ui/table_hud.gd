@@ -12,6 +12,8 @@ extends CanvasLayer
 @onready var sanity_bar: ProgressBar = $TopBarPanel/TopBar/HBox/SanityBox/SanityBar
 @onready var shards_label: Label = $TopBarPanel/TopBar/HBox/ShardsLabel
 @onready var altar_open_btn: Button = $TopBarPanel/TopBar/HBox/AltarOpenButton
+@onready var tutorial_open_btn: Button = $TopBarPanel/TopBar/HBox/TutorialOpenButton
+@onready var tutorial_panel: PanelContainer = $TutorialPanel
 @onready var relics_label: Label = $TopBarPanel/TopBar/InfoRow/RelicsLabel
 @onready var curse_label: Label = $TopBarPanel/TopBar/InfoRow/CurseLabel
 
@@ -76,6 +78,7 @@ func _ready() -> void:
 	stand_btn.pressed.connect(func(): GameState.set_seated(false))
 	restart_btn.pressed.connect(_on_restart_pressed)
 	altar_open_btn.pressed.connect(_open_altar)
+	tutorial_open_btn.pressed.connect(func(): tutorial_panel.start_tutorial())
 	end_altar_btn.pressed.connect(_open_altar)
 	close_altar_btn.pressed.connect(func(): altar_panel.visible = false)
 

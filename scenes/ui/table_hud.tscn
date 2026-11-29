@@ -1,7 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/table_hud.gd" id="1_hud"]
 [ext_resource type="Shader" path="res://shaders/horror_vhs.gdshader" id="2_vhs"]
+[ext_resource type="Script" path="res://scripts/ui/tutorial_controller.gd" id="3_tut"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vhs"]
 shader = ExtResource("2_vhs")
@@ -173,6 +174,12 @@ horizontal_alignment = 2
 custom_minimum_size = Vector2(96, 30)
 layout_mode = 2
 text = "Altar"
+
+[node name="TutorialOpenButton" type="Button" parent="TopBarPanel/TopBar/HBox"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Abrir Tutorial"
+text = "?"
 
 [node name="InfoRow" type="HBoxContainer" parent="TopBarPanel/TopBar"]
 layout_mode = 2
@@ -434,3 +441,14 @@ custom_minimum_size = Vector2(160, 36)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Cerrar Altar"
+
+[node name="TutorialPanel" type="PanelContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -390.0
+offset_top = 104.0
+offset_right = -16.0
+offset_bottom = 300.0
+grow_horizontal = 0
+script = ExtResource("3_tut")
