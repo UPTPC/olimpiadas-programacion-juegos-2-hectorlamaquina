@@ -1,7 +1,7 @@
 extends Node3D
-## Prologo jugable en casa amueblada con assets 3D CC0 (Poly Haven):
-## Sala + cocina -> Llamada ($1B deuda y divorcio) -> Nevera ->
-## Apagon -> La Entidad espera DETRAS de ti -> Al voltearte ataca -> Inconsciencia.
+## Prologo jugable dentro del asset completo Abandoned_House.glb:
+## Exterior con calle mojada, faroles, casas vecinas, lluvia 3D y cesped animado con viento.
+## Historia: llamada ($1B deuda + divorcio) -> nevera -> apagon -> emboscada al voltearse -> inconsciencia.
 
 enum Stage {
 	PEACEFUL,
@@ -13,24 +13,27 @@ enum Stage {
 	UNCONSCIOUS,
 }
 
-const MOVE_SPEED := 3.6
+const MOVE_SPEED := 3.8
 const MOUSE_SENS := 0.0024
+const GRASS_WIND_SHADER := preload("res://shaders/grass_wind.gdshader")
 
 @onready var player: CharacterBody3D = $Player
 @onready var head: Node3D = $Player/Head
 @onready var camera: Camera3D = $Player/Head/Camera3D
 @onready var interact_ray: RayCast3D = $Player/Head/Camera3D/InteractRay
 
-@onready var furniture_root: Node3D = $House/Furniture
-@onready var living_light: OmniLight3D = $House/LivingLight
-@onready var kitchen_light: OmniLight3D = $House/KitchenLight
-@onready var phone_node: StaticBody3D = $House/Phone
-@onready var phone_light: OmniLight3D = $House/Phone/PhoneLight
-@onready var fridge_door: Node3D = $House/Fridge/FridgeDoorPivot
-@onready var fridge_light: OmniLight3D = $House/Fridge/FridgeInteriorLight
-@onready var alcohol_bottle: MeshInstance3D = $House/Fridge/AlcoholBottle
-@onready var entity_node: Node3D = $House/Entity
-@onready var entity_rig: Node3D = $House/Entity/Rig
+@onready var house_root: Node3D = $AbandonedHouse
+@onready var exterior_world: Node3D = $ExteriorWorld
+@onready var living_light: OmniLight3D = $LivingLight
+@onready var hall_light: OmniLight3D = $HallLight
+@onready var kitchen_light: OmniLight3D = $KitchenLight
+@onready var phone_node: StaticBody3D = $Phone
+@onready var phone_light: OmniLight3D = $Phone/PhoneLight
+@onready var fridge_interact: StaticBody3D = $FridgeInteract
+@onready var fridge_light: OmniLight3D = $FridgeInteract/FridgeInteriorLight
+@onready var alcohol_bottle: MeshInstance3D = $FridgeInteract/AlcoholBottle
+@onready var entity_node: Node3D = $Entity
+@onready var entity_rig: Node3D = $Entity/Rig
 
 @onready var vhs_overlay: ColorRect = $IntroHUD/VHSOverlay
 @onready var mission_lbl: Label = $IntroHUD/MissionPanel/MissionLabel
@@ -41,13 +44,14 @@ const MOUSE_SENS := 0.0024
 @onready var dlg_text: Label = $IntroHUD/DialoguePanel/VBox/TextLabel
 @onready var blackout: ColorRect = $IntroHUD/Blackout
 
+var _fridge_door_mesh: Node3D
 var _stage: Stage = Stage.PEACEFUL
 var _pitch: float = 0.0
 var _time: float = 0.0
 var _ring_timer: float = 0.0
 var _despair_intensity: float = 0.0
 var _jumpscare_timer: float = 0.0
-var _phone_base_x: float = -2.1
+var _phone_base_x: float = 3.22
 
 
 func _ready() -> void:
@@ -55,7 +59,13 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	skip_btn.pressed.connect(_finish_intro)
 
-	_furnish_house_with_assets()
+	_setup_house_asset()
+	_setup_exterior_neighborhood()
+	_setup_animated_grass()
+	_setup_rain_particles()
+
+	# Orientar al jugador hacia la mesa de la sala
+	player.look_at(Vector3(phone_node.global_position.x, player.global_position.y, phone_node.global_position.z), Vector3.UP)
 
 	var mat := vhs_overlay.material as ShaderMaterial
 	if mat:
@@ -69,65 +79,233 @@ func _ready() -> void:
 	_start_phone_ringing()
 
 
-func _furnish_house_with_assets() -> void:
-	# Sala: sofa, mesa de centro (con el telefono encima), sillon, estanteria, cuadro, planta, lampara
-	_place_asset("res://assets/models/furniture/Sofa_01/Sofa_01.gltf", Vector3(-2.3, 0.0, 2.2), PI, Vector3(2.1, 0.9, 1.0))
-	var table_top_y: float = _place_asset("res://assets/models/furniture/CoffeeTable_01/CoffeeTable_01.gltf", Vector3(-2.1, 0.0, 0.3), 0.0, Vector3(1.2, 0.48, 0.7))
-	if table_top_y > 0.1:
-		phone_node.position = Vector3(-2.1, table_top_y + 0.015, 0.3)
+func _setup_house_asset() -> void:
+	if house_root == null:
+		return
+
+	var grass_mat := ShaderMaterial.new()
+	grass_mat.shader = GRASS_WIND_SHADER
+	grass_mat.set_shader_parameter("wind_strength", 0.14)
+	grass_mat.set_shader_parameter("wind_speed", 2.8)
+
+	var road_mat := StandardMaterial3D.new()
+	road_mat.albedo_color = Color(0.28, 0.28, 0.30)
+	road_mat.albedo_texture = load("res://assets/textures/asphalt_02/Diffuse.jpg") as Texture2D
+	road_mat.normal_enabled = true
+	road_mat.normal_texture = load("res://assets/textures/asphalt_02/nor_gl.jpg") as Texture2D
+	road_mat.roughness_texture = load("res://assets/textures/asphalt_02/Rough.jpg") as Texture2D
+	road_mat.roughness = 0.32
+	road_mat.uv1_scale = Vector3(0.2, 0.2, 0.2)
+	road_mat.uv1_triplanar = true
+
+	_process_house_node(house_root, grass_mat, road_mat)
+
+	# Alinear telefono sobre Mesa_002 y nevera sobre Refrigerador
+	var mesa := _find_node_recursive(house_root, "Mesa_002") as MeshInstance3D
+	if mesa:
+		var aabb: AABB = mesa.get_aabb()
+		var top_pos: Vector3 = mesa.global_transform * Vector3(0.0, aabb.end.y, 0.0)
+		phone_node.global_position = Vector3(top_pos.x, top_pos.y + 0.015, top_pos.z)
 		_phone_base_x = phone_node.position.x
-	_place_asset("res://assets/models/furniture/ArmChair_01/ArmChair_01.gltf", Vector3(-4.1, 0.0, 0.4), PI * 0.42, Vector3(0.95, 0.9, 0.95))
-	_place_asset("res://assets/models/furniture/Shelf_01/Shelf_01.gltf", Vector3(-4.75, 0.0, -2.5), PI * 0.5, Vector3(1.5, 1.9, 0.45))
-	_place_asset("res://assets/models/furniture/nettle_plant/nettle_plant.gltf", Vector3(-4.5, 0.0, 2.8), 0.0, Vector3.ZERO)
-	_place_asset("res://assets/models/furniture/fancy_picture_frame_01/fancy_picture_frame_01.gltf", Vector3(-5.25, 1.75, 0.4), PI * 0.5, Vector3.ZERO)
-	_place_asset("res://assets/models/furniture/hanging_industrial_lamp/hanging_industrial_lamp.gltf", Vector3(-2.0, 2.55, 0.4), 0.0, Vector3.ZERO)
 
-	# Cocina: gabinetes y planta/lampara
-	_place_asset("res://assets/models/furniture/drawer_cabinet/drawer_cabinet.gltf", Vector3(2.8, 0.0, -3.65), 0.0, Vector3(1.8, 0.9, 0.7))
-	_place_asset("res://assets/models/furniture/hanging_industrial_lamp/hanging_industrial_lamp.gltf", Vector3(3.3, 2.55, -1.2), 0.0, Vector3.ZERO)
+	var refri := _find_node_recursive(house_root, "Refrigerador") as MeshInstance3D
+	if refri:
+		fridge_interact.global_position = refri.global_position
+	_fridge_door_mesh = _find_node_recursive(house_root, "Puerta_R_001") as Node3D
 
+	# Abrir un poco la puerta principal para poder asomarse a ver la calle y la lluvia
+	var front_door := _find_node_recursive(house_root, "Puerta") as Node3D
+	if front_door:
+		front_door.rotation.y = 0.65
 
-func _place_asset(scene_path: String, pos: Vector3, rot_y: float, col_size: Vector3) -> float:
-	var packed := load(scene_path) as PackedScene
-	if packed == null:
-		return 0.0
-	var inst := packed.instantiate() as Node3D
-	if inst == null:
-		return 0.0
-	inst.position = pos
-	inst.rotation.y = rot_y
-	furniture_root.add_child(inst)
-
-	if col_size != Vector3.ZERO:
-		var body := StaticBody3D.new()
-		body.position = pos + Vector3(0, col_size.y * 0.5, 0)
-		body.rotation.y = rot_y
-		var cs := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = col_size
-		cs.shape = box
-		body.add_child(cs)
-		furniture_root.add_child(body)
-
-	var aabb := _compute_aabb(inst)
-	return pos.y + aabb.end.y
+	# Lamparas de techo limpias en las habitaciones
+	var lamp_scene := load("res://assets/models/exterior/modern_ceiling_lamp_01/modern_ceiling_lamp_01.gltf") as PackedScene
+	if lamp_scene:
+		for lp in [Vector3(4.2, 2.85, 5.2), Vector3(2.2, 2.85, 0.0), Vector3(-0.4, 2.85, -5.0)]:
+			var l := lamp_scene.instantiate() as Node3D
+			l.position = lp
+			l.scale = Vector3.ONE * 0.75
+			exterior_world.add_child(l)
 
 
-func _compute_aabb(node: Node) -> AABB:
-	var total := AABB()
-	var has_one: bool = false
+func _process_house_node(node: Node, grass_mat: ShaderMaterial, road_mat: StandardMaterial3D) -> void:
+	var p_name: String = node.get_parent().name if node.get_parent() != null else ""
 	if node is MeshInstance3D:
-		total = (node as MeshInstance3D).get_aabb()
-		has_one = true
-	for child in node.get_children():
-		var ca: AABB = _compute_aabb(child)
-		if ca.size != Vector3.ZERO:
-			if not has_one:
-				total = ca
-				has_one = true
-			else:
-				total = total.merge(ca)
-	return total
+		var mi := node as MeshInstance3D
+		if p_name == "grass":
+			mi.material_override = grass_mat
+		elif mi.name.begins_with("Carretera"):
+			mi.material_override = road_mat
+		elif mi.name != "Puerta" and mi.name != "Puerta_R_001":
+			if p_name in ["Colision", "Casa", "Mesas", "Sillones", "Estanterias", "Vecindario", "Lavanderia", "Baño"]:
+				mi.create_trimesh_collision()
+	for c in node.get_children():
+		_process_house_node(c, grass_mat, road_mat)
+
+
+func _setup_exterior_neighborhood() -> void:
+	# Casas vecinas reales usando el shell exterior de Abandoned_House.glb a lo largo de la calle
+	var house_scene := load("res://assets/models/house/Abandoned_House.glb") as PackedScene
+	var lamp_scene := load("res://assets/models/exterior/industrial_wall_lamp/industrial_wall_lamp.gltf") as PackedScene
+	if house_scene:
+		var neighbor_configs: Array[Array] = [
+			[Vector3(-12.0, 0.19, 126.0), 0.0],
+			[Vector3(82.0, 0.19, 126.0), 0.0],
+			[Vector3(-34.0, 0.19, -70.0), PI],
+		]
+		for cfg in neighbor_configs:
+			var inst := house_scene.instantiate() as Node3D
+			inst.position = cfg[0]
+			inst.rotation.y = cfg[1]
+			_keep_only_house_shell(inst)
+			exterior_world.add_child(inst)
+
+		# Luces calidas en ventanas de las casas vecinas
+		for wpos in [Vector3(-47.0, 2.2, 6.0), Vector3(47.0, 2.2, 6.0), Vector3(0.0, 2.2, 46.0)]:
+			var wl := OmniLight3D.new()
+			wl.position = wpos
+			wl.light_color = Color(1.0, 0.72, 0.36)
+			wl.light_energy = 2.8
+			wl.omni_range = 12.0
+			exterior_world.add_child(wl)
+
+	# Postes con faroles (industrial_wall_lamp.gltf) iluminando la calle mojada
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.10, 0.11, 0.12)
+	pole_mat.metallic = 0.85
+	pole_mat.roughness = 0.45
+
+	for lx in [-16.0, -2.0, 12.0, 26.0]:
+		var post := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.08
+		cyl.bottom_radius = 0.11
+		cyl.height = 5.2
+		post.mesh = cyl
+		post.material_override = pole_mat
+		post.position = Vector3(lx, 1.8, 21.0)
+		exterior_world.add_child(post)
+
+		if lamp_scene:
+			var lamp := lamp_scene.instantiate() as Node3D
+			lamp.position = Vector3(lx, 4.2, 21.3)
+			lamp.scale = Vector3.ONE * 1.6
+			exterior_world.add_child(lamp)
+
+		var spot := SpotLight3D.new()
+		spot.position = Vector3(lx, 4.1, 21.3)
+		spot.rotation_degrees = Vector3(-82.0, 0.0, 0.0)
+		spot.light_color = Color(1.0, 0.82, 0.52)
+		spot.light_energy = 9.0
+		spot.spot_range = 16.0
+		spot.spot_angle = 52.0
+		exterior_world.add_child(spot)
+
+
+func _keep_only_house_shell(node: Node) -> void:
+	for c in node.get_children():
+		if c.name in ["Casa", "Ventanas", "Lamparas"]:
+			continue
+		c.queue_free()
+
+
+func _setup_animated_grass() -> void:
+	var grass_scene := load("res://assets/models/exterior/grass_medium_01/grass_medium_01.gltf") as PackedScene
+	var fern_scene := load("res://assets/models/exterior/fern_02/fern_02.gltf") as PackedScene
+	var wind_mat := ShaderMaterial.new()
+	wind_mat.shader = GRASS_WIND_SHADER
+	wind_mat.set_shader_parameter("wind_strength", 0.16)
+	wind_mat.set_shader_parameter("wind_speed", 3.0)
+
+	var grass_mesh: Mesh = _extract_first_mesh(grass_scene)
+	if grass_mesh:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = grass_mesh
+		mm.instance_count = 140
+		for i in range(mm.instance_count):
+			var px: float = randf_range(-18.0, 24.0)
+			var pz: float = randf_range(10.5, 20.5)
+			var xf := Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3.ONE * randf_range(0.9, 1.5)), Vector3(px, -0.35, pz))
+			mm.set_instance_transform(i, xf)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = wind_mat
+		exterior_world.add_child(mmi)
+
+	var fern_mesh: Mesh = _extract_first_mesh(fern_scene)
+	if fern_mesh:
+		var mm2 := MultiMesh.new()
+		mm2.transform_format = MultiMesh.TRANSFORM_3D
+		mm2.mesh = fern_mesh
+		mm2.instance_count = 36
+		for i in range(mm2.instance_count):
+			var px: float = randf_range(-14.0, 20.0)
+			var pz: float = randf_range(10.0, 19.0)
+			var xf := Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3.ONE * randf_range(0.8, 1.3)), Vector3(px, -0.35, pz))
+			mm2.set_instance_transform(i, xf)
+		var mmi2 := MultiMeshInstance3D.new()
+		mmi2.multimesh = mm2
+		mmi2.material_override = wind_mat
+		exterior_world.add_child(mmi2)
+
+
+func _extract_first_mesh(scene: PackedScene) -> Mesh:
+	if scene == null:
+		return null
+	var root := scene.instantiate()
+	var found: Mesh = _find_mesh_in(root)
+	root.queue_free()
+	return found
+
+
+func _find_mesh_in(n: Node) -> Mesh:
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		return (n as MeshInstance3D).mesh
+	for c in n.get_children():
+		var m := _find_mesh_in(c)
+		if m:
+			return m
+	return null
+
+
+func _setup_rain_particles() -> void:
+	var rain := GPUParticles3D.new()
+	rain.amount = 1400
+	rain.lifetime = 1.2
+	rain.visibility_aabb = AABB(Vector3(-30, -10, -15), Vector3(60, 25, 50))
+	rain.position = Vector3(4.0, 9.0, 20.0)
+
+	var pmat := ParticleProcessMaterial.new()
+	pmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pmat.emission_box_extents = Vector3(24.0, 0.5, 16.0)
+	pmat.direction = Vector3(-0.08, -1.0, 0.04)
+	pmat.spread = 2.0
+	pmat.initial_velocity_min = 14.0
+	pmat.initial_velocity_max = 18.0
+	pmat.gravity = Vector3(0, -9.8, 0)
+	rain.process_material = pmat
+
+	var drop_mesh := BoxMesh.new()
+	drop_mesh.size = Vector3(0.015, 0.42, 0.015)
+	var drop_mat := StandardMaterial3D.new()
+	drop_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	drop_mat.albedo_color = Color(0.65, 0.78, 0.95, 0.45)
+	drop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	drop_mesh.material = drop_mat
+	rain.draw_pass_1 = drop_mesh
+
+	exterior_world.add_child(rain)
+
+
+func _find_node_recursive(node: Node, target_name: String) -> Node:
+	if node.name == target_name:
+		return node
+	for c in node.get_children():
+		var found := _find_node_recursive(c, target_name)
+		if found:
+			return found
+	return null
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -163,7 +341,8 @@ func _physics_process(delta: float) -> void:
 		camera.position.y = sin(_time * 2.8) * 0.015 * _despair_intensity
 		camera.rotation.z = sin(_time * 1.4) * 0.018 * _despair_intensity
 		living_light.light_energy = lerpf(2.6, 1.0, _despair_intensity)
-		kitchen_light.light_energy = lerpf(2.2, 0.85, _despair_intensity)
+		hall_light.light_energy = lerpf(2.0, 0.8, _despair_intensity)
+		kitchen_light.light_energy = lerpf(2.4, 0.85, _despair_intensity)
 		var mat := vhs_overlay.material as ShaderMaterial
 		if mat:
 			mat.set_shader_parameter("sanity_ratio", lerpf(1.0, 0.42, _despair_intensity))
@@ -284,7 +463,7 @@ func _run_phone_call_sequence() -> void:
 	_pitch = 0.0
 
 	_stage = Stage.FIND_ALCOHOL
-	mission_lbl.text = "Mision: Cruza a la cocina y abre la nevera por alcohol [E]"
+	mission_lbl.text = "Mision: Ve a la cocina y abre el refrigerador por alcohol [E]"
 
 
 func _run_fridge_power_out_sequence() -> void:
@@ -295,8 +474,9 @@ func _run_fridge_power_out_sequence() -> void:
 
 	alcohol_bottle.visible = true
 	fridge_light.light_energy = 2.6
-	var door_tw := create_tween()
-	door_tw.tween_property(fridge_door, "rotation:y", 1.65, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if _fridge_door_mesh:
+		var door_tw := create_tween()
+		door_tw.tween_property(_fridge_door_mesh, "rotation:y", _fridge_door_mesh.rotation.y + 1.4, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	await _play_line("Tu", "Solo necesito un trago para olvidar esta pesadilla...", false, 1.9)
 	if not is_inside_tree():
@@ -305,6 +485,7 @@ func _run_fridge_power_out_sequence() -> void:
 	# Se va la luz, pero NO ataca todavia: aparece detras del jugador esperando que se voltee
 	AudioManager.play_power_down()
 	living_light.light_energy = 0.0
+	hall_light.light_energy = 0.0
 	kitchen_light.light_energy = 0.0
 	var vhs_mat := vhs_overlay.material as ShaderMaterial
 	if vhs_mat:
@@ -318,7 +499,7 @@ func _run_fridge_power_out_sequence() -> void:
 	entity_node.visible = true
 
 	_stage = Stage.POWER_OUT_WAIT_TURN
-	mission_lbl.text = "Se fue la luz... Mira detras de ti."
+	mission_lbl.text = "Se fue la luz... Volteate para ver que hay detras de ti."
 	_show_dialogue("Tu", "¿Que fue ese corte de luz...? Siento algo respirando justo detras de mi.", false, 3.0)
 
 

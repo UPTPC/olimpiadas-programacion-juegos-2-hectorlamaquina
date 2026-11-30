@@ -209,10 +209,11 @@ func _build_lamp_details(room: Node, mat_metal: Material) -> void:
 	if lamp == null:
 		return
 
-	var lamp_scene := load("res://assets/models/furniture/hanging_industrial_lamp/hanging_industrial_lamp.gltf") as PackedScene
+	var lamp_scene := load("res://assets/models/exterior/modern_ceiling_lamp_01/modern_ceiling_lamp_01.gltf") as PackedScene
 	if lamp_scene:
 		var model := lamp_scene.instantiate() as Node3D
-		model.position = Vector3(0, -0.15, 0)
+		model.position = Vector3(0, 0.45, 0)
+		model.scale = Vector3.ONE * 0.85
 		lamp.add_child(model)
 		return
 
