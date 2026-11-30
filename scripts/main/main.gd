@@ -14,7 +14,9 @@ const MOUSE_SENS := 0.0024
 @onready var candle_light: OmniLight3D = $Room/Table/CandleLight
 @onready var entity_node: Node3D = $Room/Entity
 @onready var entity_rig: Node3D = $Room/Entity/Rig
+@onready var entity_col: CollisionShape3D = $Room/Entity/EntityCollider/CollisionShape3D
 @onready var corner_shadow: StaticBody3D = $Room/CornerShadow
+@onready var shadow_col: CollisionShape3D = $Room/CornerShadow/CollisionShape3D
 @onready var fuse_led: MeshInstance3D = $Room/FuseBox/StatusLED
 @onready var door_mesh: MeshInstance3D = $Room/LockedDoor/DoorMesh
 @onready var hud: CanvasLayer = $TableHUD
@@ -231,6 +233,8 @@ func _on_flashlight_changed(is_on: bool, _battery_pct: float) -> void:
 func _on_corner_shadow_changed(active: bool) -> void:
 	if corner_shadow:
 		corner_shadow.visible = active
+	if shadow_col:
+		shadow_col.disabled = not active
 
 
 func _apply_graphics_quality() -> void:
@@ -248,6 +252,8 @@ func _on_round_started(_seal: int, _target: int) -> void:
 	camera.position = Vector3.ZERO
 	camera.rotation = Vector3.ZERO
 	overhead_light.light_color = Color(1, 0.88, 0.7)
+	if entity_col:
+		entity_col.disabled = false
 	if entity_node:
 		entity_node.position = Vector3(0.0, 1.05, -1.25)
 
@@ -255,6 +261,8 @@ func _on_round_started(_seal: int, _target: int) -> void:
 func _on_game_over(won: bool, _reason: String, _seal: int, _shards: int) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if not won:
+		if entity_col:
+			entity_col.disabled = true
 		_jumpscare_timer = 1.45
 		AudioManager.play_jumpscare_scream()
 		if entity_rig and entity_rig.has_method("trigger_jumpscare"):
