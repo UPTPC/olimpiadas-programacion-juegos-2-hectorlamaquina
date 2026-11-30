@@ -129,30 +129,23 @@ func _build_table_details(table: Node, mat_felt: Material, mat_brass: Material) 
 	mat_mesh.position = Vector3(0.0, 0.835, 0.02)
 	table.add_child(mat_mesh)
 
-	# Candelabro de laton + vela de cera + llama emisiva
-	var holder := MeshInstance3D.new()
-	var holder_cyl := CylinderMesh.new()
-	holder_cyl.top_radius = 0.055
-	holder_cyl.bottom_radius = 0.075
-	holder_cyl.height = 0.025
-	holder.mesh = holder_cyl
-	holder.material_override = mat_brass
-	holder.position = Vector3(-0.62, 0.842, -0.24)
-	table.add_child(holder)
-
-	var wax := MeshInstance3D.new()
-	var wax_cyl := CylinderMesh.new()
-	wax_cyl.top_radius = 0.026
-	wax_cyl.bottom_radius = 0.03
-	wax_cyl.height = 0.13
-	wax.mesh = wax_cyl
-	var wax_mat := StandardMaterial3D.new()
-	wax_mat.albedo_color = Color(0.84, 0.78, 0.65)
-	wax_mat.roughness = 0.65
-	wax_mat.subsurf_scatter_enabled = true
-	wax.material_override = wax_mat
-	wax.position = Vector3(-0.62, 0.915, -0.24)
-	table.add_child(wax)
+	# Candelabro real CC0 (Poly Haven) + llama emisiva
+	var candle_scene := load("res://assets/models/furniture/brass_candleholders/brass_candleholders.gltf") as PackedScene
+	if candle_scene:
+		var ch := candle_scene.instantiate() as Node3D
+		ch.position = Vector3(-0.62, 0.83, -0.24)
+		ch.scale = Vector3.ONE * 0.72
+		table.add_child(ch)
+	else:
+		var holder := MeshInstance3D.new()
+		var holder_cyl := CylinderMesh.new()
+		holder_cyl.top_radius = 0.055
+		holder_cyl.bottom_radius = 0.075
+		holder_cyl.height = 0.025
+		holder.mesh = holder_cyl
+		holder.material_override = mat_brass
+		holder.position = Vector3(-0.62, 0.842, -0.24)
+		table.add_child(holder)
 
 	var flame := MeshInstance3D.new()
 	var flame_mesh := SphereMesh.new()
@@ -165,7 +158,7 @@ func _build_table_details(table: Node, mat_felt: Material, mat_brass: Material) 
 	flame_mat.emission = Color(1.0, 0.55, 0.12)
 	flame_mat.emission_energy_multiplier = 4.5
 	flame.material_override = flame_mat
-	flame.position = Vector3(-0.62, 0.998, -0.24)
+	flame.position = Vector3(-0.62, 1.03, -0.24)
 	table.add_child(flame)
 
 
@@ -214,6 +207,13 @@ func _build_architecture_trim(room: Node, mat_wood: Material, mat_wall: Material
 func _build_lamp_details(room: Node, mat_metal: Material) -> void:
 	var lamp := room.get_node_or_null("OverheadLamp")
 	if lamp == null:
+		return
+
+	var lamp_scene := load("res://assets/models/furniture/hanging_industrial_lamp/hanging_industrial_lamp.gltf") as PackedScene
+	if lamp_scene:
+		var model := lamp_scene.instantiate() as Node3D
+		model.position = Vector3(0, -0.15, 0)
+		lamp.add_child(model)
 		return
 
 	var cord := MeshInstance3D.new()

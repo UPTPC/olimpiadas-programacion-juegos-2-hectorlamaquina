@@ -29,7 +29,12 @@ func _ready() -> void:
 	GameEvents.game_over.connect(_on_game_over)
 
 	if not SaveManager.tutorial_completed and GameState.seal_level == 1:
-		start_tutorial()
+		visible = false
+		GameState.tutorial_active = true
+		get_tree().create_timer(2.1).timeout.connect(func():
+			if is_inside_tree() and GameState.seal_level == 1 and not SaveManager.tutorial_completed:
+				start_tutorial()
+		)
 	else:
 		visible = false
 		GameState.tutorial_active = false

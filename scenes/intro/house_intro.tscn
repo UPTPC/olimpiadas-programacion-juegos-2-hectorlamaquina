@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/intro/house_intro.gd" id="1_intro"]
 [ext_resource type="Script" path="res://scripts/main/entity_rig.gd" id="2_ent"]
@@ -10,10 +10,10 @@
 
 [sub_resource type="Environment" id="Environment_house"]
 background_mode = 1
-background_color = Color(0.04, 0.035, 0.045, 1)
+background_color = Color(0.012, 0.016, 0.032, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.45, 0.38, 0.30, 1)
-ambient_light_energy = 0.55
+ambient_light_color = Color(0.35, 0.30, 0.25, 1)
+ambient_light_energy = 0.45
 tonemap_mode = 3
 tonemap_exposure = 1.05
 glow_enabled = true
@@ -29,7 +29,7 @@ uv1_scale = Vector3(0.45, 0.45, 0.45)
 uv1_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="Mat_wall_house"]
-albedo_color = Color(0.72, 0.67, 0.60, 1)
+albedo_color = Color(0.68, 0.63, 0.56, 1)
 albedo_texture = ExtResource("6_cd")
 normal_enabled = true
 normal_texture = ExtResource("7_cn")
@@ -37,11 +37,13 @@ roughness = 0.88
 uv1_scale = Vector3(0.4, 0.4, 0.4)
 uv1_triplanar = true
 
-[sub_resource type="StandardMaterial3D" id="Mat_sofa"]
-albedo_color = Color(0.24, 0.22, 0.26, 1)
-roughness = 0.9
+[sub_resource type="StandardMaterial3D" id="Mat_window_glass"]
+transparency = 1
+albedo_color = Color(0.25, 0.35, 0.55, 0.22)
+roughness = 0.1
+metallic = 0.2
 
-[sub_resource type="StandardMaterial3D" id="Mat_wood_furniture"]
+[sub_resource type="StandardMaterial3D" id="Mat_wood_trim"]
 albedo_color = Color(0.32, 0.20, 0.12, 1)
 albedo_texture = ExtResource("4_wd")
 roughness = 0.68
@@ -112,79 +114,103 @@ environment = SubResource("Environment_house")
 [node name="Floor" type="CSGBox3D" parent="House"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 use_collision = true
-size = Vector3(10, 0.2, 8)
+size = Vector3(11, 0.2, 8.5)
 material = SubResource("Mat_floor_house")
 
 [node name="Ceiling" type="CSGBox3D" parent="House"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
 use_collision = true
-size = Vector3(10, 0.2, 8)
+size = Vector3(11, 0.2, 8.5)
 material = SubResource("Mat_wall_house")
 
-[node name="WallNorth" type="CSGBox3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, -4)
+[node name="WallNorthLeft" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 1.55, -4.2)
 use_collision = true
-size = Vector3(10, 3.1, 0.2)
+size = Vector3(4.0, 3.1, 0.2)
 material = SubResource("Mat_wall_house")
+
+[node name="WallNorthRight" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.55, -4.2)
+use_collision = true
+size = Vector3(6.0, 3.1, 0.2)
+material = SubResource("Mat_wall_house")
+
+[node name="WallNorthBottom" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 0.5, -4.2)
+use_collision = true
+size = Vector3(1.0, 1.0, 0.2)
+material = SubResource("Mat_wall_house")
+
+[node name="WallNorthTop" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 2.7, -4.2)
+use_collision = true
+size = Vector3(1.0, 0.8, 0.2)
+material = SubResource("Mat_wall_house")
+
+[node name="WindowGlass" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0, 1.65, -4.2)
+size = Vector3(1.0, 1.3, 0.04)
+material = SubResource("Mat_window_glass")
+
+[node name="MoonLight" type="DirectionalLight3D" parent="House"]
+transform = Transform3D(0.92, -0.25, 0.30, 0, 0.77, 0.64, -0.39, -0.59, 0.71, 0, 3.5, -6)
+light_color = Color(0.45, 0.58, 0.88, 1)
+light_energy = 0.45
 
 [node name="WallSouth" type="CSGBox3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 4.2)
 use_collision = true
-size = Vector3(10, 3.1, 0.2)
+size = Vector3(11, 3.1, 0.2)
 material = SubResource("Mat_wall_house")
 
 [node name="WallWest" type="CSGBox3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.55, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 1.55, 0)
 use_collision = true
-size = Vector3(0.2, 3.1, 8)
+size = Vector3(0.2, 3.1, 8.5)
 material = SubResource("Mat_wall_house")
 
 [node name="WallEast" type="CSGBox3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1.55, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 1.55, 0)
 use_collision = true
-size = Vector3(0.2, 3.1, 8)
+size = Vector3(0.2, 3.1, 8.5)
+material = SubResource("Mat_wall_house")
+
+[node name="KitchenDividerN" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 1.55, -2.9)
+use_collision = true
+size = Vector3(0.18, 3.1, 2.6)
+material = SubResource("Mat_wall_house")
+
+[node name="KitchenDividerS" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 1.55, 2.3)
+use_collision = true
+size = Vector3(0.18, 3.1, 3.8)
+material = SubResource("Mat_wall_house")
+
+[node name="KitchenArchTop" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.72, -0.6)
+use_collision = true
+size = Vector3(0.18, 0.76, 2.0)
 material = SubResource("Mat_wall_house")
 
 [node name="LivingLight" type="OmniLight3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 2.85, 0.5)
-light_color = Color(1, 0.90, 0.74, 1)
-light_energy = 2.4
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0, 2.65, 0.4)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 2.6
 shadow_enabled = true
-omni_range = 8.0
+omni_range = 8.5
 
 [node name="KitchenLight" type="OmniLight3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 2.85, -1.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 2.65, -1.2)
 light_color = Color(0.95, 0.94, 0.88, 1)
-light_energy = 2.0
+light_energy = 2.2
 shadow_enabled = true
-omni_range = 7.0
+omni_range = 7.5
 
-[node name="Sofa" type="CSGBox3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.35, 1.8)
-use_collision = true
-size = Vector3(2.4, 0.7, 0.95)
-material = SubResource("Mat_sofa")
-
-[node name="SofaBack" type="CSGBox3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.8, 2.2)
-use_collision = true
-size = Vector3(2.4, 0.55, 0.2)
-material = SubResource("Mat_sofa")
-
-[node name="CoffeeTable" type="CSGBox3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.25, 0.1)
-use_collision = true
-size = Vector3(1.4, 0.5, 0.8)
-material = SubResource("Mat_wood_furniture")
-
-[node name="KitchenCounter" type="CSGBox3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.45, -3.4)
-use_collision = true
-size = Vector3(2.6, 0.9, 0.85)
-material = SubResource("Mat_wood_furniture")
+[node name="Furniture" type="Node3D" parent="House"]
 
 [node name="Phone" type="StaticBody3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0.53, 0.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0.48, 0.1)
 metadata/interact_id = "phone"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="House/Phone"]
@@ -193,7 +219,6 @@ shape = SubResource("Box_phone")
 [node name="PhoneBody" type="MeshInstance3D" parent="House/Phone"]
 transform = Transform3D(0.11, 0, 0, 0, 0.022, 0, 0, 0, 0.19, 0, 0, 0)
 mesh = SubResource("Mesh_box")
-surface_material_override/0 = SubResource("Mat_sofa")
 
 [node name="PhoneScreen" type="MeshInstance3D" parent="House/Phone"]
 transform = Transform3D(0.09, 0, 0, 0, 0.008, 0, 0, 0, 0.16, 0, 0.014, 0)
@@ -207,7 +232,7 @@ light_energy = 0.0
 omni_range = 1.6
 
 [node name="Fridge" type="StaticBody3D" parent="House"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 1.0, -3.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.65, 1.0, -3.5)
 metadata/interact_id = "fridge"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="House/Fridge"]
@@ -245,7 +270,7 @@ visible = false
 script = ExtResource("2_ent")
 
 [node name="Player" type="CharacterBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.95, 1.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 0.95, 1.15)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
 shape = SubResource("Capsule_player")
@@ -275,7 +300,7 @@ mouse_filter = 2
 anchors_preset = 0
 offset_left = 18.0
 offset_top = 16.0
-offset_right = 460.0
+offset_right = 490.0
 offset_bottom = 78.0
 theme_override_styles/panel = SubResource("Style_panel")
 

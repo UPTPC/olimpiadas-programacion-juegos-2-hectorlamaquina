@@ -32,6 +32,9 @@ extends CanvasLayer
 @onready var battery_label: Label = $StandingHUD/BatteryLabel
 
 @onready var death_blackout: ColorRect = $DeathBlackout
+@onready var top_eyelid: ColorRect = $TopEyelid
+@onready var bottom_eyelid: ColorRect = $BottomEyelid
+@onready var top_bar_panel: PanelContainer = $TopBarPanel
 @onready var end_screen: PanelContainer = $EndScreen
 @onready var end_title: Label = $EndScreen/VBox/EndTitle
 @onready var end_reason: Label = $EndScreen/VBox/EndReason
@@ -153,6 +156,8 @@ func _process(delta: float) -> void:
 
 func _refresh_all() -> void:
 	death_blackout.visible = false
+	top_eyelid.visible = false
+	bottom_eyelid.visible = false
 	end_screen.visible = false
 	altar_panel.visible = false
 	alert_label.text = ""
@@ -164,6 +169,30 @@ func _refresh_all() -> void:
 	_on_flashlight_changed(GameState.flashlight_on, GameState.get_battery_percent())
 	_rebuild_dice_ui()
 	_rebuild_hand_ui()
+
+
+func play_wake_up_animation() -> void:
+	top_eyelid.visible = true
+	bottom_eyelid.visible = true
+	top_eyelid.anchor_bottom = 0.5
+	bottom_eyelid.anchor_top = 0.5
+	top_bar_panel.modulate.a = 0.0
+	seated_panel.modulate.a = 0.0
+
+	var tw := create_tween()
+	tw.tween_interval(0.25)
+	tw.tween_property(top_eyelid, "anchor_bottom", 0.34, 0.50).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(bottom_eyelid, "anchor_top", 0.66, 0.50).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(top_eyelid, "anchor_bottom", 0.50, 0.18)
+	tw.parallel().tween_property(bottom_eyelid, "anchor_top", 0.50, 0.18)
+	tw.tween_property(top_eyelid, "anchor_bottom", 0.0, 0.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(bottom_eyelid, "anchor_top", 1.0, 0.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		top_eyelid.visible = false
+		bottom_eyelid.visible = false
+	)
+	tw.tween_property(top_bar_panel, "modulate:a", 1.0, 0.4)
+	tw.parallel().tween_property(seated_panel, "modulate:a", 1.0, 0.4)
 
 
 func set_interact_prompt(text: String) -> void:

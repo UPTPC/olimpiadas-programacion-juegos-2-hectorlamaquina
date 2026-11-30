@@ -41,6 +41,21 @@ func _ready() -> void:
 	_on_mode_changed(true)
 	_on_power_state_changed(GameState.power_on)
 	_on_corner_shadow_changed(GameState.corner_shadow_active)
+	if GameState.seal_level == 1 and GameState.current_score == 0 and GameState.turns_left == 4:
+		_play_wake_up_camera()
+
+
+func _play_wake_up_camera() -> void:
+	hud.play_wake_up_animation()
+	_pitch = -0.68
+	head.rotation.x = _pitch
+	camera.fov = 84.0
+	camera.rotation.z = 0.09
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(head, "rotation:x", -0.22, 1.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(camera, "fov", 72.0, 1.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(camera, "rotation:z", 0.0, 1.8).set_trans(Tween.TRANS_SINE)
+	tw.chain().tween_callback(func(): _pitch = -0.22)
 
 
 func _unhandled_input(event: InputEvent) -> void:
