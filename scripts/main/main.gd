@@ -25,6 +25,9 @@ var _pitch: float = 0.0
 
 
 func _ready() -> void:
+	if GameState.play_mode == GameState.PlayMode.GAME_OVER:
+		GameState.start_new_run(false)
+	_apply_graphics_quality()
 	GameEvents.mode_changed.connect(_on_mode_changed)
 	GameEvents.power_state_changed.connect(_on_power_state_changed)
 	GameEvents.flashlight_changed.connect(_on_flashlight_changed)
@@ -46,8 +49,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if GameState.play_mode == GameState.PlayMode.STANDING:
 		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			player.rotate_y(-event.relative.x * MOUSE_SENS)
-			_pitch = clamp(_pitch - event.relative.y * MOUSE_SENS, -1.25, 1.25)
+			var sens: float = MOUSE_SENS * SaveManager.mouse_sensitivity
+			player.rotate_y(-event.relative.x * sens)
+			_pitch = clamp(_pitch - event.relative.y * sens, -1.25, 1.25)
 			head.rotation.x = _pitch
 		elif event.is_action_pressed("toggle_flashlight"):
 			flashlight.visible = GameState.toggle_flashlight()
@@ -204,6 +208,15 @@ func _on_flashlight_changed(is_on: bool, _battery_pct: float) -> void:
 func _on_corner_shadow_changed(active: bool) -> void:
 	if corner_shadow:
 		corner_shadow.visible = active
+
+
+func _apply_graphics_quality() -> void:
+	var we := $WorldEnvironment as WorldEnvironment
+	if we and we.environment:
+		we.environment.glow_enabled = SaveManager.graphics_quality >= 1
+		we.environment.fog_enabled = SaveManager.graphics_quality >= 1
+		overhead_light.shadow_enabled = SaveManager.graphics_quality >= 1
+		candle_light.shadow_enabled = SaveManager.graphics_quality >= 2
 
 
 func _on_game_over(_won: bool, _reason: String, _seal: int, _shards: int) -> void:

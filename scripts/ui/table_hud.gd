@@ -13,6 +13,7 @@ extends CanvasLayer
 @onready var shards_label: Label = $TopBarPanel/TopBar/HBox/ShardsLabel
 @onready var altar_open_btn: Button = $TopBarPanel/TopBar/HBox/AltarOpenButton
 @onready var tutorial_open_btn: Button = $TopBarPanel/TopBar/HBox/TutorialOpenButton
+@onready var menu_open_btn: Button = $TopBarPanel/TopBar/HBox/MenuOpenButton
 @onready var tutorial_panel: PanelContainer = $TutorialPanel
 @onready var relics_label: Label = $TopBarPanel/TopBar/InfoRow/RelicsLabel
 @onready var curse_label: Label = $TopBarPanel/TopBar/InfoRow/CurseLabel
@@ -35,11 +36,20 @@ extends CanvasLayer
 @onready var end_reason: Label = $EndScreen/VBox/EndReason
 @onready var restart_btn: Button = $EndScreen/VBox/RestartButton
 @onready var end_altar_btn: Button = $EndScreen/VBox/EndAltarButton
+@onready var end_menu_btn: Button = $EndScreen/VBox/EndMenuButton
 
 @onready var altar_panel: PanelContainer = $AltarPanel
 @onready var altar_stats_label: Label = $AltarPanel/VBox/AltarStats
 @onready var altar_list: VBoxContainer = $AltarPanel/VBox/Scroll/AltarList
 @onready var close_altar_btn: Button = $AltarPanel/VBox/CloseAltarButton
+
+@onready var pause_panel: PanelContainer = $PausePanel
+@onready var resume_btn: Button = $PausePanel/VBox/ResumeButton
+@onready var save_btn: Button = $PausePanel/VBox/SaveButton
+@onready var pause_options_btn: Button = $PausePanel/VBox/PauseOptionsButton
+@onready var main_menu_btn: Button = $PausePanel/VBox/MainMenuButton
+@onready var pause_status_lbl: Label = $PausePanel/VBox/PauseStatusLabel
+@onready var options_panel: PanelContainer = $OptionsPanel
 
 const PactCardScript := preload("res://scripts/ui/pact_card.gd")
 
@@ -79,10 +89,54 @@ func _ready() -> void:
 	restart_btn.pressed.connect(_on_restart_pressed)
 	altar_open_btn.pressed.connect(_open_altar)
 	tutorial_open_btn.pressed.connect(func(): tutorial_panel.start_tutorial())
+	menu_open_btn.pressed.connect(_toggle_pause)
 	end_altar_btn.pressed.connect(_open_altar)
+	end_menu_btn.pressed.connect(_go_to_main_menu)
 	close_altar_btn.pressed.connect(func(): altar_panel.visible = false)
 
+	resume_btn.pressed.connect(_toggle_pause)
+	save_btn.pressed.connect(_on_manual_save)
+	pause_options_btn.pressed.connect(func():
+		options_panel.sync_from_save()
+		options_panel.visible = true
+	)
+	main_menu_btn.pressed.connect(_go_to_main_menu)
+
 	_refresh_all()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if options_panel.visible:
+			options_panel.visible = false
+			return
+		if GameState.play_mode != GameState.PlayMode.GAME_OVER:
+			_toggle_pause()
+
+
+func _toggle_pause() -> void:
+	var pausing: bool = not pause_panel.visible
+	pause_panel.visible = pausing
+	pause_status_lbl.text = ""
+	get_tree().paused = pausing
+	if pausing:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		options_panel.visible = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if GameState.play_mode == GameState.PlayMode.SEATED else Input.MOUSE_MODE_CAPTURED
+
+
+func _on_manual_save() -> void:
+	GameState.save_run()
+	AudioManager.play_card_snap()
+	pause_status_lbl.text = "¡Partida guardada!"
+
+
+func _go_to_main_menu() -> void:
+	if GameState.play_mode != GameState.PlayMode.GAME_OVER:
+		GameState.save_run()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 
 func _process(delta: float) -> void:

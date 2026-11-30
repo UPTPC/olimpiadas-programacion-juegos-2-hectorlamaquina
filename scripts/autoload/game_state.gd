@@ -62,7 +62,7 @@ var _shadow_dmg_accum: float = 0.0
 
 
 func _ready() -> void:
-	start_new_run()
+	play_mode = PlayMode.GAME_OVER
 
 
 func _process(delta: float) -> void:
@@ -112,7 +112,11 @@ func _process(delta: float) -> void:
 			_trigger_random_room_event()
 
 
-func start_new_run() -> void:
+func start_new_run(force_tutorial: bool = false) -> void:
+	if force_tutorial:
+		SaveManager.tutorial_completed = false
+		SaveManager.clear_active_run()
+		SaveManager.save_data()
 	play_mode = PlayMode.SEATED
 	seal_level = 1
 	_apply_seal_curse(1)
@@ -328,6 +332,8 @@ func cash_in_roll() -> void:
 	if gained >= 40 and current_score < target_score:
 		GameEvents.dialogue_requested.emit("La Entidad", "Hmm... hueso y sangre bien mezclados. Veamos cuanto dura tu suerte.", true)
 	_check_round_progress()
+	if play_mode != PlayMode.GAME_OVER:
+		save_run()
 
 
 func _check_round_progress() -> void:
@@ -375,6 +381,7 @@ func _advance_seal() -> void:
 	GameEvents.round_started.emit(seal_level, target_score)
 	_emit_stats()
 	_emit_seal_dialogue(seal_level)
+	save_run()
 
 
 func _apply_seal_curse(level: int) -> void:
@@ -525,3 +532,142 @@ func _emit_seal_dialogue(level: int) -> void:
 
 func _emit_stats() -> void:
 	GameEvents.stats_updated.emit(soul, max_soul, sanity, max_sanity, turns_left)
+
+
+func save_run() -> void:
+	if play_mode == PlayMode.GAME_OVER:
+		return
+	var ser_dice: Array = []
+	for die in dice_pool:
+		var ser_faces: Array = []
+		for f in die:
+			var df: DiceFaceData = f
+			ser_faces.append({"value": df.value, "mult": df.multiplier_bonus, "tag": df.tag})
+		ser_dice.append(ser_faces)
+
+	var ser_cards: Array = []
+	for c in hand_cards:
+		ser_cards.append({
+			"id": c.id,
+			"title": c.title,
+			"desc": c.description,
+			"cost": c.cost_sanity,
+			"pts": c.base_points,
+			"mult": c.multiplier,
+			"type": c.effect_type,
+			"col": [c.accent_color.r, c.accent_color.g, c.accent_color.b],
+		})
+
+	var ser_relics: Array = []
+	for r in active_relics:
+		ser_relics.append({
+			"id": r.id,
+			"title": r.title,
+			"desc": r.description,
+			"type": r.trigger_type,
+			"val": r.bonus_value,
+		})
+
+	var payload: Dictionary = {
+		"seal_level": seal_level,
+		"target_score": target_score,
+		"current_score": current_score,
+		"turns_left": turns_left,
+		"soul": soul,
+		"max_soul": max_soul,
+		"sanity": sanity,
+		"max_sanity": max_sanity,
+		"run_shards_earned": run_shards_earned,
+		"power_on": power_on,
+		"door_knocking": door_knocking,
+		"door_threat": door_threat,
+		"corner_shadow_active": corner_shadow_active,
+		"drawer_has_loot": drawer_has_loot,
+		"recorder_available": recorder_available,
+		"recorder_buff_active": recorder_buff_active,
+		"flashlight_battery": flashlight_battery,
+		"max_flashlight_battery": max_flashlight_battery,
+		"dice_pool": ser_dice,
+		"hand_cards": ser_cards,
+		"active_relics": ser_relics,
+	}
+	SaveManager.save_active_run(payload)
+
+
+func load_saved_run() -> bool:
+	var data: Dictionary = SaveManager.load_active_run()
+	if data.is_empty():
+		return false
+
+	play_mode = PlayMode.SEATED
+	seal_level = int(data.get("seal_level", 1))
+	_apply_seal_curse(seal_level)
+	target_score = int(data.get("target_score", 60))
+	current_score = int(data.get("current_score", 0))
+	turns_left = int(data.get("turns_left", 4))
+	soul = int(data.get("soul", 100))
+	max_soul = int(data.get("max_soul", 100))
+	sanity = int(data.get("sanity", 100))
+	max_sanity = int(data.get("max_sanity", 100))
+	run_shards_earned = int(data.get("run_shards_earned", 0))
+
+	power_on = bool(data.get("power_on", true))
+	door_knocking = bool(data.get("door_knocking", false))
+	door_threat = float(data.get("door_threat", 0.0))
+	corner_shadow_active = bool(data.get("corner_shadow_active", false))
+	drawer_has_loot = bool(data.get("drawer_has_loot", true))
+	recorder_available = bool(data.get("recorder_available", true))
+	recorder_buff_active = bool(data.get("recorder_buff_active", false))
+	flashlight_battery = float(data.get("flashlight_battery", 100.0))
+	max_flashlight_battery = float(data.get("max_flashlight_battery", 100.0))
+	flashlight_on = false
+	has_rolled_this_turn = false
+	current_roll.clear()
+
+	dice_pool.clear()
+	for die_arr in data.get("dice_pool", []):
+		var faces: Array = []
+		for fd in die_arr:
+			var df := DiceFaceData.new()
+			df.value = int(fd.get("value", 1))
+			df.multiplier_bonus = float(fd.get("mult", 0.0))
+			df.tag = String(fd.get("tag", "BONE"))
+			faces.append(df)
+		dice_pool.append(faces)
+	if dice_pool.is_empty():
+		dice_pool = CardLibrary.create_starter_dice()
+
+	hand_cards.clear()
+	for cd in data.get("hand_cards", []):
+		var card := CardData.new()
+		card.id = String(cd.get("id", ""))
+		card.title = String(cd.get("title", "Carta"))
+		card.description = String(cd.get("desc", ""))
+		card.cost_sanity = int(cd.get("cost", 10))
+		card.base_points = int(cd.get("pts", 5))
+		card.multiplier = float(cd.get("mult", 1.0))
+		card.effect_type = String(cd.get("type", "SCORE"))
+		var col_arr: Array = cd.get("col", [0.75, 0.16, 0.22])
+		if col_arr.size() >= 3:
+			card.accent_color = Color(float(col_arr[0]), float(col_arr[1]), float(col_arr[2]))
+		hand_cards.append(card)
+
+	active_relics.clear()
+	for rd in data.get("active_relics", []):
+		var relic := RelicData.new()
+		relic.id = String(rd.get("id", ""))
+		relic.title = String(rd.get("title", "Reliquia"))
+		relic.description = String(rd.get("desc", ""))
+		relic.trigger_type = String(rd.get("type", "FLAT_BONUS"))
+		relic.bonus_value = float(rd.get("val", 5.0))
+		active_relics.append(relic)
+
+	GameEvents.mode_changed.emit(true)
+	GameEvents.power_state_changed.emit(power_on)
+	GameEvents.corner_shadow_changed.emit(corner_shadow_active)
+	GameEvents.flashlight_changed.emit(false, get_battery_percent())
+	GameEvents.shards_changed.emit(SaveManager.shards)
+	GameEvents.round_started.emit(seal_level, target_score)
+	GameEvents.score_updated.emit(current_score, target_score)
+	_emit_stats()
+	return true
