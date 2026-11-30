@@ -9,31 +9,28 @@ func _ready() -> void:
 	if room == null:
 		return
 
-	var mat_wood_dark := _make_pbr_material(
-		Color(0.16, 0.10, 0.06), 0.78, 0.0, 256, FastNoiseLite.TYPE_SIMPLEX, 0.08, Vector3(1.0, 6.0, 1.0), 1.4
+	var mat_wood_dark := _make_textured_pbr(
+		"res://assets/textures/dark_wooden_planks", Color(0.75, 0.65, 0.58), 0.0, Vector3(0.55, 0.55, 0.55), 1.15
 	)
-	var mat_floor_wood := _make_pbr_material(
-		Color(0.10, 0.07, 0.05), 0.82, 0.0, 256, FastNoiseLite.TYPE_SIMPLEX, 0.06, Vector3(1.0, 8.0, 1.0), 1.8
+	var mat_floor_wood := _make_textured_pbr(
+		"res://assets/textures/dark_wooden_planks", Color(0.58, 0.50, 0.45), 0.0, Vector3(0.38, 0.38, 0.38), 1.35
 	)
-	var mat_wall_plaster := _make_pbr_material(
-		Color(0.13, 0.12, 0.13), 0.94, 0.0, 256, FastNoiseLite.TYPE_CELLULAR, 0.05, Vector3.ONE, 1.6
+	var mat_wall_plaster := _make_textured_pbr(
+		"res://assets/textures/concrete_wall_005", Color(0.52, 0.50, 0.52), 0.0, Vector3(0.45, 0.45, 0.45), 1.25
 	)
 	var mat_felt := _make_pbr_material(
 		Color(0.06, 0.11, 0.08), 0.96, 0.0, 128, FastNoiseLite.TYPE_SIMPLEX, 0.25, Vector3.ONE, 0.7
 	)
-	var mat_metal := _make_pbr_material(
-		Color(0.18, 0.19, 0.20), 0.42, 0.82, 128, FastNoiseLite.TYPE_SIMPLEX, 0.14, Vector3.ONE, 0.9
+	var mat_metal := _make_textured_pbr(
+		"res://assets/textures/rust_coarse_01", Color(0.65, 0.64, 0.66), 0.72, Vector3(1.2, 1.2, 1.2), 1.0
 	)
 	var mat_brass := _make_pbr_material(
 		Color(0.55, 0.42, 0.18), 0.35, 0.88, 64, FastNoiseLite.TYPE_SIMPLEX, 0.1, Vector3.ONE, 0.4
 	)
-	var mat_entity := _make_pbr_material(
-		Color(0.025, 0.025, 0.03), 0.88, 0.05, 128, FastNoiseLite.TYPE_CELLULAR, 0.12, Vector3.ONE, 2.0
-	)
 
 	_apply_to_csg(room, "Floor", mat_floor_wood)
 	_apply_to_csg(room, "Ceiling", mat_wall_plaster)
-	for w in ["WallNorth", "WallSouth", "WallWest", "WallEast"]:
+	for w in ["WallNorth", "WallSouth", "WallSouthLeft", "WallSouthRight", "WallSouthTop", "WallWest", "WallEast"]:
 		_apply_to_csg(room, w, mat_wall_plaster)
 
 	var table := room.get_node_or_null("Table")
@@ -47,6 +44,27 @@ func _ready() -> void:
 	_build_door_details(room, mat_wood_dark, mat_brass, mat_metal)
 	_build_fusebox_details(room, mat_metal)
 	_build_drawer_and_recorder_details(room, mat_wood_dark, mat_brass, mat_metal)
+
+
+func _make_textured_pbr(
+	folder_path: String,
+	tint: Color,
+	metallic_val: float,
+	scale_vec: Vector3,
+	normal_strength: float
+) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.albedo_texture = load(folder_path + "/Diffuse.jpg") as Texture2D
+	mat.normal_enabled = true
+	mat.normal_texture = load(folder_path + "/nor_gl.jpg") as Texture2D
+	mat.normal_scale = normal_strength
+	mat.roughness_texture = load(folder_path + "/Rough.jpg") as Texture2D
+	mat.roughness = 1.0
+	mat.metallic = metallic_val
+	mat.uv1_scale = scale_vec
+	mat.uv1_triplanar = true
+	return mat
 
 
 func _make_pbr_material(
@@ -234,6 +252,11 @@ func _build_lamp_details(room: Node, mat_metal: Material) -> void:
 
 
 func _build_door_details(room: Node, mat_wood: Material, mat_brass: Material, mat_metal: Material) -> void:
+	var door_pivot := room.get_node_or_null("DoorPivot")
+	if door_pivot:
+		var pivot_mesh := door_pivot.get_node_or_null("DoorMesh") as MeshInstance3D
+		if pivot_mesh:
+			pivot_mesh.set_surface_override_material(0, mat_wood)
 	var door := room.get_node_or_null("LockedDoor")
 	if door == null:
 		return
