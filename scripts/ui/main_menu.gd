@@ -1,21 +1,53 @@
-extends Control
-## Menu principal previo al inicio de la partida: Continuar, Juego Nuevo, Opciones y Salir.
+extends Node3D
+## Menu principal 3D animado: muestra la habitacion oscura con La Entidad sobre la mesa,
+## comienza solo con el boton JUGAR y hace zoom cinematografico a la mesa al pulsarlo.
 
-@onready var continue_btn: Button = $CenterBox/MenuPanel/VBox/ContinueButton
-@onready var new_game_btn: Button = $CenterBox/MenuPanel/VBox/NewGameButton
-@onready var options_btn: Button = $CenterBox/MenuPanel/VBox/OptionsButton
-@onready var quit_btn: Button = $CenterBox/MenuPanel/VBox/QuitButton
-@onready var stats_lbl: Label = $CenterBox/MenuPanel/VBox/StatsLabel
-@onready var options_panel: PanelContainer = $OptionsPanel
+const CAM_WIDE_POS := Vector3(0.45, 1.52, 2.65)
+const CAM_WIDE_ROT := Vector3(-0.14, 0.16, 0.0)
+const CAM_TABLE_POS := Vector3(0.0, 1.24, 1.02)
+const CAM_TABLE_ROT := Vector3(-0.24, 0.0, 0.0)
+
+@onready var camera: Camera3D = $Camera3D
+@onready var overhead_light: SpotLight3D = $Room/OverheadLamp/SpotLight3D
+@onready var candle_light: OmniLight3D = $Room/Table/CandleLight
+@onready var entity_node: Node3D = $Room/Entity
+@onready var entity_rig: Node3D = $Room/Entity/Rig
+
+@onready var play_stage: Control = $MenuUI/PlayStage
+@onready var play_btn: Button = $MenuUI/PlayStage/VBox/PlayButton
+
+@onready var table_stage: Control = $MenuUI/TableStage
+@onready var menu_panel: PanelContainer = $MenuUI/TableStage/MenuPanel
+@onready var continue_btn: Button = $MenuUI/TableStage/MenuPanel/VBox/ContinueButton
+@onready var new_game_btn: Button = $MenuUI/TableStage/MenuPanel/VBox/NewGameButton
+@onready var options_btn: Button = $MenuUI/TableStage/MenuPanel/VBox/OptionsButton
+@onready var quit_btn: Button = $MenuUI/TableStage/MenuPanel/VBox/QuitButton
+@onready var stats_lbl: Label = $MenuUI/TableStage/MenuPanel/VBox/StatsLabel
+@onready var options_panel: PanelContainer = $MenuUI/OptionsPanel
+
+var _time: float = 0.0
+var _zoomed: bool = false
+var _zooming: bool = false
+var _cam_base_pos: Vector3 = CAM_WIDE_POS
+var _cam_base_rot: Vector3 = CAM_WIDE_ROT
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	camera.position = CAM_WIDE_POS
+	camera.rotation = CAM_WIDE_ROT
+
+	if entity_rig and entity_rig.has_method("set_evolution"):
+		entity_rig.set_evolution(3)
+
+	play_stage.visible = true
+	table_stage.visible = false
 	_refresh_continue_button()
 	stats_lbl.text = "Fragmentos: %d | Mejor Sello: %d/5 | Partidas: %d" % [
 		SaveManager.shards, SaveManager.best_seal, SaveManager.runs_played
 	]
 
+	play_btn.pressed.connect(_on_play_pressed)
 	continue_btn.pressed.connect(_on_continue_pressed)
 	new_game_btn.pressed.connect(_on_new_game_pressed)
 	options_btn.pressed.connect(func():
@@ -25,6 +57,96 @@ func _ready() -> void:
 	quit_btn.pressed.connect(func(): get_tree().quit())
 	if OS.has_feature("web"):
 		quit_btn.visible = false
+
+	for b in [play_btn, continue_btn, new_game_btn, options_btn, quit_btn]:
+		_wire_button_anim(b)
+
+	_pulse_play_button()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+
+	# Parpadeo turbio de la lampara y vela
+	var flicker: float = 1.0 if randf() > 0.02 else 0.35
+	overhead_light.light_energy = 3.8 * flicker
+	overhead_light.rotation.z = sin(_time * 1.3) * 0.045
+	candle_light.light_energy = 1.45 + sin(_time * 8.0) * 0.16
+
+	# Respiracion y espasmos sutiles de La Entidad en el fondo
+	if entity_node:
+		entity_node.position.y = 1.05 + sin(_time * 1.2) * 0.028
+		var twitch: float = 0.08 if fmod(_time, 4.7) < 0.09 else 0.0
+		entity_node.rotation.y = sin(_time * 0.55) * 0.09 + twitch
+
+	# Balanceo cinematografico suave de camara cuando no esta haciendo zoom
+	if not _zooming:
+		var sway_amp: float = 0.008 if _zoomed else 0.02
+		camera.position = _cam_base_pos + Vector3(sin(_time * 0.7) * sway_amp, cos(_time * 1.1) * sway_amp * 0.6, 0.0)
+		camera.rotation = _cam_base_rot + Vector3(sin(_time * 0.9) * 0.006, cos(_time * 0.6) * 0.008, 0.0)
+
+
+func _on_play_pressed() -> void:
+	if _zooming or _zoomed:
+		return
+	_zooming = true
+	AudioManager.play_entity_sting()
+
+	var fade_tw := create_tween()
+	fade_tw.tween_property(play_stage, "modulate:a", 0.0, 0.32)
+	fade_tw.tween_callback(func(): play_stage.visible = false)
+
+	var cam_tw := create_tween().set_parallel(true)
+	cam_tw.tween_property(camera, "position", CAM_TABLE_POS, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	cam_tw.tween_property(camera, "rotation", CAM_TABLE_ROT, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	cam_tw.chain().tween_callback(_on_zoom_finished)
+
+
+func _on_zoom_finished() -> void:
+	_zooming = false
+	_zoomed = true
+	_cam_base_pos = CAM_TABLE_POS
+	_cam_base_rot = CAM_TABLE_ROT
+
+	table_stage.visible = true
+	menu_panel.modulate.a = 0.0
+	menu_panel.scale = Vector2(0.92, 0.92)
+	menu_panel.pivot_offset = menu_panel.size * 0.5
+
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(menu_panel, "modulate:a", 1.0, 0.35)
+	tw.tween_property(menu_panel, "scale", Vector2.ONE, 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	var buttons: Array[Button] = [continue_btn, new_game_btn, options_btn, quit_btn]
+	for i in range(buttons.size()):
+		var btn: Button = buttons[i]
+		if not btn.visible:
+			continue
+		btn.modulate.a = 0.0
+		var btw := create_tween()
+		btw.tween_interval(0.08 * float(i))
+		btw.tween_property(btn, "modulate:a", 1.0, 0.22)
+
+
+func _pulse_play_button() -> void:
+	play_btn.pivot_offset = play_btn.size * 0.5
+	var tw := create_tween().set_loops()
+	tw.tween_property(play_btn, "scale", Vector2(1.04, 1.04), 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(play_btn, "scale", Vector2.ONE, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _wire_button_anim(btn: Button) -> void:
+	btn.pivot_offset = btn.custom_minimum_size * 0.5
+	btn.mouse_entered.connect(func():
+		if btn.disabled:
+			return
+		var tw := create_tween()
+		tw.tween_property(btn, "scale", Vector2(1.05, 1.05), 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	)
+	btn.mouse_exited.connect(func():
+		var tw := create_tween()
+		tw.tween_property(btn, "scale", Vector2.ONE, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	)
 
 
 func _refresh_continue_button() -> void:
