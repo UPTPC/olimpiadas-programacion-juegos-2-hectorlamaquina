@@ -15,7 +15,18 @@ enum Stage {
 
 const MOVE_SPEED := 3.8
 const MOUSE_SENS := 0.0024
+const PLAYER_FLOOR_Y := 0.95
 const GRASS_WIND_SHADER := preload("res://shaders/grass_wind.gdshader")
+const CONVEX_FURNITURE_GROUPS := ["Sillones", "Mesas", "Libreros", "Estanterias", "Lavanderia", "Television "]
+const CONVEX_FURNITURE_NAMES := [
+	"Cama", "Closet_003", "Cofre", "Colchon", "Estufa", "Refrigerador",
+	"Lavadora", "Secadora_001", "Lavadero", "Bañera", "Tasa_baño", "Bote_Basura"
+]
+const TRIMESH_STRUCTURE_NAMES := [
+	"Casa", "Pared_Cocina", "Pared_Baño_001", "Piso_001", "Piso_Cocina",
+	"Piso_Baño_001", "Piso_Sotano", "Patio", "Pisina", "E", "E_001",
+	"Escaleras_Pisina", "Barandal", "Puerta_R", "a"
+]
 
 @onready var player: CharacterBody3D = $Player
 @onready var head: Node3D = $Player/Head
@@ -57,6 +68,7 @@ var _phone_base_x: float = 3.22
 func _ready() -> void:
 	GameState.play_mode = GameState.PlayMode.GAME_OVER
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	player.floor_max_angle = 0.0
 	skip_btn.pressed.connect(_finish_intro)
 
 	_setup_house_asset()
@@ -144,19 +156,29 @@ func _process_house_node(node: Node, grass_mat: ShaderMaterial, road_mat: Standa
 			mi.material_override = road_mat
 			mi.create_trimesh_collision()
 		elif mi.name != "Puerta" and mi.name != "Puerta_R_001":
-			var should_collide: bool = (
-				mi.name == "Casa"
-				or mi.name == "Refrigerador"
-				or mi.name.begins_with("Pared")
-				or mi.name.begins_with("Piso")
-				or mi.name.begins_with("Marco")
-				or mi.name == "Estufa"
-				or p_name in ["Colision", "Casa", "Mesas", "Sillones", "Estanterias", "Lavanderia", "Baño", "Television ", "Libreros"]
-			)
-			if should_collide:
-				mi.create_trimesh_collision()
+			# Muebles con colision solida convexa: evita huecos trimesh donde el jugador queda atrapado dentro
+			if (p_name in CONVEX_FURNITURE_GROUPS) or (mi.name in CONVEX_FURNITURE_NAMES):
+				mi.create_convex_collision(true, true)
+			else:
+				var should_trimesh: bool = (
+					(mi.name in TRIMESH_STRUCTURE_NAMES)
+					or mi.name.begins_with("Marco")
+					or p_name == "Colision"
+				)
+				if should_trimesh:
+					mi.create_trimesh_collision()
+					if mi.name == "Casa" or mi.name.begins_with("Pared") or mi.name.begins_with("Marco"):
+						_enable_concave_backface_collision(mi)
 	for c in node.get_children():
 		_process_house_node(c, grass_mat, road_mat)
+
+
+func _enable_concave_backface_collision(mesh_inst: MeshInstance3D) -> void:
+	for c in mesh_inst.get_children():
+		if c is StaticBody3D:
+			for cs in c.get_children():
+				if cs is CollisionShape3D and cs.shape is ConcavePolygonShape3D:
+					(cs.shape as ConcavePolygonShape3D).backface_collision = true
 
 
 func _setup_exterior_neighborhood() -> void:
@@ -449,6 +471,7 @@ func _physics_process(delta: float) -> void:
 	player.velocity.z = direction.z * MOVE_SPEED
 	player.velocity.y = 0.0
 	player.move_and_slide()
+	player.global_position.y = PLAYER_FLOOR_Y
 
 	_update_prompt()
 
