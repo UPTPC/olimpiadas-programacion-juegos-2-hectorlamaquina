@@ -1,10 +1,11 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/options_panel.tscn" id="2_opt"]
 [ext_resource type="Shader" path="res://shaders/horror_vhs.gdshader" id="3_vhs"]
 [ext_resource type="Script" path="res://scripts/main/room_visuals.gd" id="4_vis"]
 [ext_resource type="Script" path="res://scripts/main/entity_rig.gd" id="5_ent"]
+[ext_resource type="Script" path="res://scripts/main/shadow_rig.gd" id="6_shd"]
 
 [sub_resource type="Environment" id="Environment_menu"]
 background_mode = 1
@@ -36,6 +37,14 @@ roughness = 0.72
 [sub_resource type="StandardMaterial3D" id="Mat_bone"]
 albedo_color = Color(0.86, 0.81, 0.72, 1)
 roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.03, 0.03, 0.04, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_void"]
+albedo_color = Color(0.005, 0.005, 0.008, 1)
+roughness = 1.0
 
 [sub_resource type="BoxMesh" id="Mesh_box"]
 
@@ -115,9 +124,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -4)
 size = Vector3(8, 3.2, 0.2)
 material = SubResource("Mat_wall")
 
-[node name="WallSouth" type="CSGBox3D" parent="Room"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 4)
-size = Vector3(8, 3.2, 0.2)
+[node name="WallSouthLeft" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 1.6, 4)
+size = Vector3(3.4, 3.2, 0.2)
+material = SubResource("Mat_wall")
+
+[node name="WallSouthRight" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 1.6, 4)
+size = Vector3(3.4, 3.2, 0.2)
+material = SubResource("Mat_wall")
+
+[node name="WallSouthTop" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 4)
+size = Vector3(1.2, 0.9, 0.2)
 material = SubResource("Mat_wall")
 
 [node name="WallWest" type="CSGBox3D" parent="Room"]
@@ -195,6 +214,53 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -1.12)
 
 [node name="Rig" type="Node3D" parent="Room/Entity"]
 script = ExtResource("5_ent")
+
+[node name="StorageDrawer" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0.48, -0.6)
+
+[node name="DrawerMesh" type="MeshInstance3D" parent="Room/StorageDrawer"]
+transform = Transform3D(0.55, 0, 0, 0, 0.9, 0, 0, 0, 1.05, 0, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="TapeRecorder" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.55, 1.01, -0.6)
+
+[node name="RecorderMesh" type="MeshInstance3D" parent="Room/TapeRecorder"]
+transform = Transform3D(0.28, 0, 0, 0, 0.12, 0, 0, 0, 0.2, 0, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_dark")
+
+[node name="RecorderLight" type="OmniLight3D" parent="Room/TapeRecorder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.45, 0.1)
+light_color = Color(0.95, 0.65, 0.42, 1)
+light_energy = 0.75
+omni_range = 2.2
+
+[node name="DoorwayBackdrop" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1.8, 0, 0, 0, 2.5, 0, 0, 0, 0.1, 0, 1.25, 4.45)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_void")
+
+[node name="DoorPivot" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1.15, 3.84)
+
+[node name="DoorMesh" type="MeshInstance3D" parent="Room/DoorPivot"]
+transform = Transform3D(1.2, 0, 0, 0, 2.25, 0, 0, 0, 0.12, 0.6, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="DoorEntity" type="Node3D" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.12, 1.05, 4.18)
+
+[node name="ShadowRig" type="Node3D" parent="Room/DoorEntity"]
+script = ExtResource("6_shd")
+
+[node name="DoorLight" type="OmniLight3D" parent="Room/DoorEntity"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0.45)
+light_color = Color(0.65, 0.75, 1, 1)
+light_energy = 0.85
+omni_range = 2.6
 
 [node name="MenuUI" type="CanvasLayer" parent="."]
 
@@ -299,3 +365,52 @@ horizontal_alignment = 1
 
 [node name="OptionsPanel" parent="MenuUI" instance=ExtResource("2_opt")]
 visible = false
+
+[node name="QuitConfirmPanel" type="PanelContainer" parent="MenuUI"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -210.0
+offset_top = -95.0
+offset_right = 210.0
+offset_bottom = 95.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Style_menu_panel")
+
+[node name="VBox" type="VBoxContainer" parent="MenuUI/QuitConfirmPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="MenuUI/QuitConfirmPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.36, 0.36, 1)
+theme_override_font_sizes/font_size = 20
+text = "¿SEGURO QUE QUIERES SALIR?"
+horizontal_alignment = 1
+
+[node name="Desc" type="Label" parent="MenuUI/QuitConfirmPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Alguien ya esta esperando detras de la puerta."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="MenuUI/QuitConfirmPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="ConfirmQuitButton" type="Button" parent="MenuUI/QuitConfirmPanel/VBox/HBox"]
+custom_minimum_size = Vector2(140, 38)
+layout_mode = 2
+text = "Si, Salir"
+
+[node name="CancelQuitButton" type="Button" parent="MenuUI/QuitConfirmPanel/VBox/HBox"]
+custom_minimum_size = Vector2(140, 38)
+layout_mode = 2
+text = "Cancelar"

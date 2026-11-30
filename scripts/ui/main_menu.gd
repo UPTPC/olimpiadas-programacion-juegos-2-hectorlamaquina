@@ -6,12 +6,17 @@ const CAM_WIDE_POS := Vector3(0.45, 1.52, 2.65)
 const CAM_WIDE_ROT := Vector3(-0.14, 0.16, 0.0)
 const CAM_TABLE_POS := Vector3(0.0, 1.24, 1.02)
 const CAM_TABLE_ROT := Vector3(-0.24, 0.0, 0.0)
+const CAM_RECORDER_POS := Vector3(2.35, 1.32, -0.18)
+const CAM_RECORDER_ROT := Vector3(-0.22, -1.24, 0.0)
+const CAM_DOOR_POS := Vector3(0.0, 1.34, 1.85)
+const CAM_DOOR_ROT := Vector3(-0.04, PI, 0.0)
 
 @onready var camera: Camera3D = $Camera3D
 @onready var overhead_light: SpotLight3D = $Room/OverheadLamp/SpotLight3D
 @onready var candle_light: OmniLight3D = $Room/Table/CandleLight
 @onready var entity_node: Node3D = $Room/Entity
 @onready var entity_rig: Node3D = $Room/Entity/Rig
+@onready var door_pivot: Node3D = $Room/DoorPivot
 
 @onready var play_stage: Control = $MenuUI/PlayStage
 @onready var play_btn: Button = $MenuUI/PlayStage/VBox/PlayButton
@@ -24,6 +29,9 @@ const CAM_TABLE_ROT := Vector3(-0.24, 0.0, 0.0)
 @onready var quit_btn: Button = $MenuUI/TableStage/MenuPanel/VBox/QuitButton
 @onready var stats_lbl: Label = $MenuUI/TableStage/MenuPanel/VBox/StatsLabel
 @onready var options_panel: PanelContainer = $MenuUI/OptionsPanel
+@onready var quit_confirm_panel: PanelContainer = $MenuUI/QuitConfirmPanel
+@onready var confirm_quit_btn: Button = $MenuUI/QuitConfirmPanel/VBox/HBox/ConfirmQuitButton
+@onready var cancel_quit_btn: Button = $MenuUI/QuitConfirmPanel/VBox/HBox/CancelQuitButton
 
 var _time: float = 0.0
 var _zoomed: bool = false
@@ -50,15 +58,15 @@ func _ready() -> void:
 	play_btn.pressed.connect(_on_play_pressed)
 	continue_btn.pressed.connect(_on_continue_pressed)
 	new_game_btn.pressed.connect(_on_new_game_pressed)
-	options_btn.pressed.connect(func():
-		options_panel.sync_from_save()
-		options_panel.visible = true
-	)
-	quit_btn.pressed.connect(func(): get_tree().quit())
+	options_btn.pressed.connect(_on_options_pressed)
+	options_panel.closed.connect(_on_options_closed)
+	quit_btn.pressed.connect(_on_quit_pressed)
+	confirm_quit_btn.pressed.connect(func(): get_tree().quit())
+	cancel_quit_btn.pressed.connect(_on_cancel_quit)
 	if OS.has_feature("web"):
 		quit_btn.visible = false
 
-	for b in [play_btn, continue_btn, new_game_btn, options_btn, quit_btn]:
+	for b in [play_btn, continue_btn, new_game_btn, options_btn, quit_btn, confirm_quit_btn, cancel_quit_btn]:
 		_wire_button_anim(b)
 
 	_pulse_play_button()
@@ -171,3 +179,60 @@ func _on_new_game_pressed() -> void:
 	AudioManager.play_card_snap()
 	GameState.start_new_run(true)
 	get_tree().change_scene_to_file("res://scenes/main/main.tscn")
+
+
+func _move_camera_to(pos: Vector3, rot: Vector3, duration: float, on_done: Callable) -> void:
+	_zooming = true
+	_cam_base_pos = pos
+	_cam_base_rot = rot
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(camera, "position", pos, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(camera, "rotation", rot, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.chain().tween_callback(func():
+		_zooming = false
+		on_done.call()
+	)
+
+
+func _on_options_pressed() -> void:
+	if _zooming:
+		return
+	table_stage.visible = false
+	AudioManager.play_tape_static()
+	_move_camera_to(CAM_RECORDER_POS, CAM_RECORDER_ROT, 0.75, func():
+		options_panel.sync_from_save()
+		options_panel.visible = true
+	)
+
+
+func _on_options_closed() -> void:
+	_move_camera_to(CAM_TABLE_POS, CAM_TABLE_ROT, 0.7, func():
+		table_stage.visible = true
+	)
+
+
+func _on_quit_pressed() -> void:
+	if _zooming:
+		return
+	table_stage.visible = false
+	AudioManager.play_door_knock()
+	_move_camera_to(CAM_DOOR_POS, CAM_DOOR_ROT, 0.85, func():
+		AudioManager.play_entity_sting()
+		if door_pivot:
+			var dtw := create_tween()
+			dtw.tween_property(door_pivot, "rotation:y", -0.92, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		quit_confirm_panel.visible = true
+	)
+
+
+func _on_cancel_quit() -> void:
+	if _zooming:
+		return
+	quit_confirm_panel.visible = false
+	AudioManager.play_switch_click()
+	if door_pivot:
+		var dtw := create_tween()
+		dtw.tween_property(door_pivot, "rotation:y", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_move_camera_to(CAM_TABLE_POS, CAM_TABLE_ROT, 0.75, func():
+		table_stage.visible = true
+	)
