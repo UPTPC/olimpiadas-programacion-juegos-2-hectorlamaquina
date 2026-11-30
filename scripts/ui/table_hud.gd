@@ -13,6 +13,7 @@ extends CanvasLayer
 @onready var shards_label: Label = $TopBarPanel/TopBar/HBox/ShardsLabel
 @onready var altar_open_btn: Button = $TopBarPanel/TopBar/HBox/AltarOpenButton
 @onready var tutorial_open_btn: Button = $TopBarPanel/TopBar/HBox/TutorialOpenButton
+@onready var menu_open_btn: Button = $TopBarPanel/TopBar/HBox/MenuOpenButton
 @onready var tutorial_panel: PanelContainer = $TutorialPanel
 @onready var relics_label: Label = $TopBarPanel/TopBar/InfoRow/RelicsLabel
 @onready var curse_label: Label = $TopBarPanel/TopBar/InfoRow/CurseLabel
@@ -30,16 +31,29 @@ extends CanvasLayer
 @onready var interact_prompt: Label = $StandingHUD/InteractPrompt
 @onready var battery_label: Label = $StandingHUD/BatteryLabel
 
+@onready var death_blackout: ColorRect = $DeathBlackout
+@onready var top_eyelid: ColorRect = $TopEyelid
+@onready var bottom_eyelid: ColorRect = $BottomEyelid
+@onready var top_bar_panel: PanelContainer = $TopBarPanel
 @onready var end_screen: PanelContainer = $EndScreen
 @onready var end_title: Label = $EndScreen/VBox/EndTitle
 @onready var end_reason: Label = $EndScreen/VBox/EndReason
 @onready var restart_btn: Button = $EndScreen/VBox/RestartButton
 @onready var end_altar_btn: Button = $EndScreen/VBox/EndAltarButton
+@onready var end_menu_btn: Button = $EndScreen/VBox/EndMenuButton
 
 @onready var altar_panel: PanelContainer = $AltarPanel
 @onready var altar_stats_label: Label = $AltarPanel/VBox/AltarStats
 @onready var altar_list: VBoxContainer = $AltarPanel/VBox/Scroll/AltarList
 @onready var close_altar_btn: Button = $AltarPanel/VBox/CloseAltarButton
+
+@onready var pause_panel: PanelContainer = $PausePanel
+@onready var resume_btn: Button = $PausePanel/VBox/ResumeButton
+@onready var save_btn: Button = $PausePanel/VBox/SaveButton
+@onready var pause_options_btn: Button = $PausePanel/VBox/PauseOptionsButton
+@onready var main_menu_btn: Button = $PausePanel/VBox/MainMenuButton
+@onready var pause_status_lbl: Label = $PausePanel/VBox/PauseStatusLabel
+@onready var options_panel: PanelContainer = $OptionsPanel
 
 const PactCardScript := preload("res://scripts/ui/pact_card.gd")
 
@@ -79,10 +93,54 @@ func _ready() -> void:
 	restart_btn.pressed.connect(_on_restart_pressed)
 	altar_open_btn.pressed.connect(_open_altar)
 	tutorial_open_btn.pressed.connect(func(): tutorial_panel.start_tutorial())
+	menu_open_btn.pressed.connect(_toggle_pause)
 	end_altar_btn.pressed.connect(_open_altar)
+	end_menu_btn.pressed.connect(_go_to_main_menu)
 	close_altar_btn.pressed.connect(func(): altar_panel.visible = false)
 
+	resume_btn.pressed.connect(_toggle_pause)
+	save_btn.pressed.connect(_on_manual_save)
+	pause_options_btn.pressed.connect(func():
+		options_panel.sync_from_save()
+		options_panel.visible = true
+	)
+	main_menu_btn.pressed.connect(_go_to_main_menu)
+
 	_refresh_all()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		if options_panel.visible:
+			options_panel.visible = false
+			return
+		if GameState.play_mode != GameState.PlayMode.GAME_OVER:
+			_toggle_pause()
+
+
+func _toggle_pause() -> void:
+	var pausing: bool = not pause_panel.visible
+	pause_panel.visible = pausing
+	pause_status_lbl.text = ""
+	get_tree().paused = pausing
+	if pausing:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		options_panel.visible = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if GameState.play_mode == GameState.PlayMode.SEATED else Input.MOUSE_MODE_CAPTURED
+
+
+func _on_manual_save() -> void:
+	GameState.save_run()
+	AudioManager.play_card_snap()
+	pause_status_lbl.text = "¡Partida guardada!"
+
+
+func _go_to_main_menu() -> void:
+	if GameState.play_mode != GameState.PlayMode.GAME_OVER:
+		GameState.save_run()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 
 func _process(delta: float) -> void:
@@ -97,6 +155,9 @@ func _process(delta: float) -> void:
 
 
 func _refresh_all() -> void:
+	death_blackout.visible = false
+	top_eyelid.visible = false
+	bottom_eyelid.visible = false
 	end_screen.visible = false
 	altar_panel.visible = false
 	alert_label.text = ""
@@ -108,6 +169,30 @@ func _refresh_all() -> void:
 	_on_flashlight_changed(GameState.flashlight_on, GameState.get_battery_percent())
 	_rebuild_dice_ui()
 	_rebuild_hand_ui()
+
+
+func play_wake_up_animation() -> void:
+	top_eyelid.visible = true
+	bottom_eyelid.visible = true
+	top_eyelid.anchor_bottom = 0.5
+	bottom_eyelid.anchor_top = 0.5
+	top_bar_panel.modulate.a = 0.0
+	seated_panel.modulate.a = 0.0
+
+	var tw := create_tween()
+	tw.tween_interval(0.25)
+	tw.tween_property(top_eyelid, "anchor_bottom", 0.34, 0.50).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(bottom_eyelid, "anchor_top", 0.66, 0.50).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(top_eyelid, "anchor_bottom", 0.50, 0.18)
+	tw.parallel().tween_property(bottom_eyelid, "anchor_top", 0.50, 0.18)
+	tw.tween_property(top_eyelid, "anchor_bottom", 0.0, 0.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(bottom_eyelid, "anchor_top", 1.0, 0.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		top_eyelid.visible = false
+		bottom_eyelid.visible = false
+	)
+	tw.tween_property(top_bar_panel, "modulate:a", 1.0, 0.4)
+	tw.parallel().tween_property(seated_panel, "modulate:a", 1.0, 0.4)
 
 
 func set_interact_prompt(text: String) -> void:
@@ -219,8 +304,17 @@ func _on_room_event_resolved(_event_id: String, reward_text: String) -> void:
 func _on_game_over(won: bool, reason: String, seal_reached: int, shards_earned: int) -> void:
 	seated_panel.visible = false
 	standing_hud.visible = false
+	if not won:
+		var mat := vhs_overlay.material as ShaderMaterial
+		if mat:
+			mat.set_shader_parameter("sanity_ratio", 0.0)
+			mat.set_shader_parameter("power_on", 0.0)
+		await get_tree().create_timer(1.45).timeout
+		if GameState.play_mode != GameState.PlayMode.GAME_OVER:
+			return
+		death_blackout.visible = true
 	end_screen.visible = true
-	end_title.text = "ESCAPASTE DE LA MESA" if won else "LA ENTIDAD TE RECLAMO"
+	end_title.text = "ESCAPASTE DE LA MESA" if won else "HAS MUERTO"
 	end_reason.text = "%s\n\nSello alcanzado: %d | Fragmentos: %d" % [reason, seal_reached, shards_earned]
 
 

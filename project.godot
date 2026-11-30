@@ -13,7 +13,7 @@ config_version=5
 config/name="Don't Leave the Table"
 config/description="Juego de terror psicologico 3D/2D roguelite con cartas de pacto, dados de hueso modificables y eventos de supervivencia en la habitacion."
 config/version="0.1.0"
-run/main_scene="res://scenes/main/main.tscn"
+run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 

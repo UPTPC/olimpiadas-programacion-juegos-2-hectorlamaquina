@@ -1,9 +1,10 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/table_hud.gd" id="1_hud"]
 [ext_resource type="Shader" path="res://shaders/horror_vhs.gdshader" id="2_vhs"]
 [ext_resource type="Script" path="res://scripts/ui/tutorial_controller.gd" id="3_tut"]
 [ext_resource type="Script" path="res://scripts/ui/dialogue_box.gd" id="4_dlg"]
+[ext_resource type="PackedScene" path="res://scenes/ui/options_panel.tscn" id="5_opt"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vhs"]
 shader = ExtResource("2_vhs")
@@ -76,6 +77,7 @@ content_margin_right = 12.0
 content_margin_bottom = 5.0
 
 [node name="TableHUD" type="CanvasLayer"]
+process_mode = 3
 script = ExtResource("1_hud")
 
 [node name="VHSOverlay" type="ColorRect" parent="."]
@@ -191,6 +193,12 @@ custom_minimum_size = Vector2(34, 30)
 layout_mode = 2
 tooltip_text = "Abrir Tutorial"
 text = "?"
+
+[node name="MenuOpenButton" type="Button" parent="TopBarPanel/TopBar/HBox"]
+custom_minimum_size = Vector2(72, 30)
+layout_mode = 2
+tooltip_text = "Pausa y Guardar (Esc)"
+text = "Menu"
 
 [node name="InfoRow" type="HBoxContainer" parent="TopBarPanel/TopBar"]
 layout_mode = 2
@@ -361,6 +369,35 @@ grow_vertical = 0
 text = "[WASD] Mover | [E] Interactuar | [F] Linterna | [Espacio] Sentarse"
 horizontal_alignment = 1
 
+[node name="DeathBlackout" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="TopEyelid" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+anchor_bottom = 0.5
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="BottomEyelid" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 12
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
 [node name="EndScreen" type="PanelContainer" parent="."]
 visible = false
 anchors_preset = 8
@@ -405,6 +442,12 @@ custom_minimum_size = Vector2(180, 36)
 layout_mode = 2
 size_flags_horizontal = 4
 text = "Altar de Fragmentos"
+
+[node name="EndMenuButton" type="Button" parent="EndScreen/VBox"]
+custom_minimum_size = Vector2(180, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Menu Principal"
 
 [node name="AltarPanel" type="PanelContainer" parent="."]
 visible = false
@@ -479,3 +522,59 @@ offset_bottom = 208.0
 grow_horizontal = 2
 mouse_filter = 2
 script = ExtResource("4_dlg")
+
+[node name="PausePanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -190.0
+offset_top = -170.0
+offset_right = 190.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Style_topbar")
+
+[node name="VBox" type="VBoxContainer" parent="PausePanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="PauseTitle" type="Label" parent="PausePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.36, 1)
+theme_override_font_sizes/font_size = 22
+text = "PAUSA"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="PausePanel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Reanudar"
+
+[node name="SaveButton" type="Button" parent="PausePanel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Guardar Partida"
+
+[node name="PauseOptionsButton" type="Button" parent="PausePanel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Opciones"
+
+[node name="MainMenuButton" type="Button" parent="PausePanel/VBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Menu Principal"
+
+[node name="PauseStatusLabel" type="Label" parent="PausePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.9, 0.6, 1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+
+[node name="OptionsPanel" parent="." instance=ExtResource("5_opt")]
+visible = false

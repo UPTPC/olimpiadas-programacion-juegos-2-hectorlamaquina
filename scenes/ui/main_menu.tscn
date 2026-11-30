@@ -1,0 +1,415 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/options_panel.tscn" id="2_opt"]
+[ext_resource type="Shader" path="res://shaders/horror_vhs.gdshader" id="3_vhs"]
+[ext_resource type="Script" path="res://scripts/main/room_visuals.gd" id="4_vis"]
+[ext_resource type="Script" path="res://scripts/main/entity_rig.gd" id="5_ent"]
+[ext_resource type="Script" path="res://scripts/main/shadow_rig.gd" id="6_shd"]
+
+[sub_resource type="Environment" id="Environment_menu"]
+background_mode = 1
+background_color = Color(0.008, 0.008, 0.012, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.05, 0.055, 0.08, 1)
+ambient_light_energy = 0.16
+tonemap_mode = 3
+tonemap_exposure = 1.15
+glow_enabled = true
+glow_intensity = 0.65
+glow_bloom = 0.18
+fog_enabled = true
+fog_light_color = Color(0.018, 0.02, 0.03, 1)
+fog_density = 0.085
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
+albedo_color = Color(0.11, 0.1, 0.12, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.08, 0.06, 0.05, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.22, 0.13, 0.08, 1)
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="Mat_bone"]
+albedo_color = Color(0.86, 0.81, 0.72, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.03, 0.03, 0.04, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_void"]
+albedo_color = Color(0.005, 0.005, 0.008, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_box"]
+
+[sub_resource type="ShaderMaterial" id="Shader_menu_vhs"]
+shader = ExtResource("3_vhs")
+shader_parameter/sanity_ratio = 0.78
+shader_parameter/power_on = 1.0
+
+[sub_resource type="StyleBoxFlat" id="Style_menu_panel"]
+bg_color = Color(0.04, 0.035, 0.05, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.68, 0.45, 0.22, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 28.0
+content_margin_top = 22.0
+content_margin_right = 28.0
+content_margin_bottom = 22.0
+
+[sub_resource type="StyleBoxFlat" id="Style_play_btn"]
+bg_color = Color(0.14, 0.04, 0.06, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.92, 0.68, 0.28, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="Style_play_btn_hover"]
+bg_color = Color(0.26, 0.07, 0.1, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.82, 0.4, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="MainMenu" type="Node3D"]
+script = ExtResource("1_menu")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_menu")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 1.52, 2.65)
+current = true
+fov = 68.0
+
+[node name="Room" type="Node3D" parent="."]
+
+[node name="RoomVisuals" type="Node3D" parent="Room"]
+script = ExtResource("4_vis")
+
+[node name="Floor" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+size = Vector3(8, 0.2, 8)
+material = SubResource("Mat_floor")
+
+[node name="Ceiling" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
+size = Vector3(8, 0.2, 8)
+material = SubResource("Mat_wall")
+
+[node name="WallNorth" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -4)
+size = Vector3(8, 3.2, 0.2)
+material = SubResource("Mat_wall")
+
+[node name="WallSouthLeft" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 1.6, 4)
+size = Vector3(3.4, 3.2, 0.2)
+material = SubResource("Mat_wall")
+
+[node name="WallSouthRight" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 1.6, 4)
+size = Vector3(3.4, 3.2, 0.2)
+material = SubResource("Mat_wall")
+
+[node name="WallSouthTop" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 4)
+size = Vector3(1.2, 0.9, 0.2)
+material = SubResource("Mat_wall")
+
+[node name="WallWest" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.6, 0)
+size = Vector3(0.2, 3.2, 8)
+material = SubResource("Mat_wall")
+
+[node name="WallEast" type="CSGBox3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.6, 0)
+size = Vector3(0.2, 3.2, 8)
+material = SubResource("Mat_wall")
+
+[node name="OverheadLamp" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, -0.1)
+
+[node name="SpotLight3D" type="SpotLight3D" parent="Room/OverheadLamp"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0)
+light_color = Color(1, 0.88, 0.7, 1)
+light_energy = 3.8
+shadow_enabled = true
+spot_range = 6.5
+spot_angle = 44.0
+
+[node name="Table" type="Node3D" parent="Room"]
+
+[node name="TableTop" type="CSGBox3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
+size = Vector3(1.8, 0.1, 1.15)
+material = SubResource("Mat_wood")
+
+[node name="TableLeg1" type="CSGBox3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.78, 0.37, -0.45)
+size = Vector3(0.1, 0.74, 0.1)
+material = SubResource("Mat_wood")
+
+[node name="TableLeg2" type="CSGBox3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.78, 0.37, -0.45)
+size = Vector3(0.1, 0.74, 0.1)
+material = SubResource("Mat_wood")
+
+[node name="TableLeg3" type="CSGBox3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.78, 0.37, 0.45)
+size = Vector3(0.1, 0.74, 0.1)
+material = SubResource("Mat_wood")
+
+[node name="TableLeg4" type="CSGBox3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.78, 0.37, 0.45)
+size = Vector3(0.1, 0.74, 0.1)
+material = SubResource("Mat_wood")
+
+[node name="CandleLight" type="OmniLight3D" parent="Room/Table"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, 1.02, -0.26)
+light_color = Color(1, 0.58, 0.2, 1)
+light_energy = 1.4
+omni_range = 3.2
+
+[node name="PropDie1" type="MeshInstance3D" parent="Room/Table"]
+transform = Transform3D(0.08, 0, 0.02, 0, 0.08, 0, -0.02, 0, 0.08, -0.18, 0.87, 0.08)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_bone")
+
+[node name="PropDie2" type="MeshInstance3D" parent="Room/Table"]
+transform = Transform3D(0.078, 0, -0.025, 0, 0.08, 0, 0.025, 0, 0.078, 0.04, 0.87, 0.12)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_bone")
+
+[node name="PropDie3" type="MeshInstance3D" parent="Room/Table"]
+transform = Transform3D(0.08, 0, 0.01, 0, 0.08, 0, -0.01, 0, 0.08, 0.24, 0.87, 0.04)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_bone")
+
+[node name="Entity" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -1.12)
+
+[node name="Rig" type="Node3D" parent="Room/Entity"]
+script = ExtResource("5_ent")
+
+[node name="StorageDrawer" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0.48, -0.6)
+
+[node name="DrawerMesh" type="MeshInstance3D" parent="Room/StorageDrawer"]
+transform = Transform3D(0.55, 0, 0, 0, 0.9, 0, 0, 0, 1.05, 0, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="TapeRecorder" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.55, 1.01, -0.6)
+
+[node name="RecorderMesh" type="MeshInstance3D" parent="Room/TapeRecorder"]
+transform = Transform3D(0.28, 0, 0, 0, 0.12, 0, 0, 0, 0.2, 0, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_dark")
+
+[node name="RecorderLight" type="OmniLight3D" parent="Room/TapeRecorder"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.45, 0.1)
+light_color = Color(0.95, 0.65, 0.42, 1)
+light_energy = 0.75
+omni_range = 2.2
+
+[node name="DoorwayBackdrop" type="MeshInstance3D" parent="Room"]
+transform = Transform3D(1.8, 0, 0, 0, 2.5, 0, 0, 0, 0.1, 0, 1.25, 4.45)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_void")
+
+[node name="DoorPivot" type="Node3D" parent="Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 1.15, 3.84)
+
+[node name="DoorMesh" type="MeshInstance3D" parent="Room/DoorPivot"]
+transform = Transform3D(1.2, 0, 0, 0, 2.25, 0, 0, 0, 0.12, 0.6, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_wood")
+
+[node name="DoorEntity" type="Node3D" parent="Room"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.12, 1.05, 4.18)
+
+[node name="ShadowRig" type="Node3D" parent="Room/DoorEntity"]
+script = ExtResource("6_shd")
+
+[node name="DoorLight" type="OmniLight3D" parent="Room/DoorEntity"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0.45)
+light_color = Color(0.65, 0.75, 1, 1)
+light_energy = 0.85
+omni_range = 2.6
+
+[node name="MenuUI" type="CanvasLayer" parent="."]
+
+[node name="VHSOverlay" type="ColorRect" parent="MenuUI"]
+material = SubResource("Shader_menu_vhs")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PlayStage" type="CenterContainer" parent="MenuUI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="MenuUI/PlayStage"]
+layout_mode = 2
+theme_override_constants/separation = 22
+alignment = 1
+
+[node name="Title" type="Label" parent="MenuUI/PlayStage/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.78, 0.36, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 44
+text = "DON'T LEAVE THE TABLE"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="MenuUI/PlayStage/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.74, 0.72, 1)
+theme_override_font_sizes/font_size = 16
+text = "Ella te espera al otro lado de la mesa."
+horizontal_alignment = 1
+
+[node name="PlayButton" type="Button" parent="MenuUI/PlayStage/VBox"]
+custom_minimum_size = Vector2(240, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("Style_play_btn")
+theme_override_styles/hover = SubResource("Style_play_btn_hover")
+theme_override_styles/pressed = SubResource("Style_play_btn_hover")
+text = "JUGAR"
+
+[node name="TableStage" type="CenterContainer" parent="MenuUI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MenuPanel" type="PanelContainer" parent="MenuUI/TableStage"]
+custom_minimum_size = Vector2(430, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Style_menu_panel")
+
+[node name="VBox" type="VBoxContainer" parent="MenuUI/TableStage/MenuPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="MenuUI/TableStage/MenuPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.36, 1)
+theme_override_font_sizes/font_size = 24
+text = "LA MESA"
+horizontal_alignment = 1
+
+[node name="ContinueButton" type="Button" parent="MenuUI/TableStage/MenuPanel/VBox"]
+custom_minimum_size = Vector2(360, 44)
+layout_mode = 2
+text = "Continuar"
+
+[node name="NewGameButton" type="Button" parent="MenuUI/TableStage/MenuPanel/VBox"]
+custom_minimum_size = Vector2(360, 44)
+layout_mode = 2
+text = "Juego Nuevo"
+
+[node name="OptionsButton" type="Button" parent="MenuUI/TableStage/MenuPanel/VBox"]
+custom_minimum_size = Vector2(360, 42)
+layout_mode = 2
+text = "Opciones"
+
+[node name="QuitButton" type="Button" parent="MenuUI/TableStage/MenuPanel/VBox"]
+custom_minimum_size = Vector2(360, 38)
+layout_mode = 2
+text = "Salir"
+
+[node name="StatsLabel" type="Label" parent="MenuUI/TableStage/MenuPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.82, 0.76, 1)
+theme_override_font_sizes/font_size = 12
+text = "Fragmentos: 0 | Mejor Sello: 1/5"
+horizontal_alignment = 1
+
+[node name="OptionsPanel" parent="MenuUI" instance=ExtResource("2_opt")]
+visible = false
+
+[node name="QuitConfirmPanel" type="PanelContainer" parent="MenuUI"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -210.0
+offset_top = -95.0
+offset_right = 210.0
+offset_bottom = 95.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Style_menu_panel")
+
+[node name="VBox" type="VBoxContainer" parent="MenuUI/QuitConfirmPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="MenuUI/QuitConfirmPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.36, 0.36, 1)
+theme_override_font_sizes/font_size = 20
+text = "¿SEGURO QUE QUIERES SALIR?"
+horizontal_alignment = 1
+
+[node name="Desc" type="Label" parent="MenuUI/QuitConfirmPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Alguien ya esta esperando detras de la puerta."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="MenuUI/QuitConfirmPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="ConfirmQuitButton" type="Button" parent="MenuUI/QuitConfirmPanel/VBox/HBox"]
+custom_minimum_size = Vector2(140, 38)
+layout_mode = 2
+text = "Si, Salir"
+
+[node name="CancelQuitButton" type="Button" parent="MenuUI/QuitConfirmPanel/VBox/HBox"]
+custom_minimum_size = Vector2(140, 38)
+layout_mode = 2
+text = "Cancelar"

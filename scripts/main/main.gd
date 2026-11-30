@@ -13,7 +13,10 @@ const MOUSE_SENS := 0.0024
 @onready var overhead_light: SpotLight3D = $Room/OverheadLamp/SpotLight3D
 @onready var candle_light: OmniLight3D = $Room/Table/CandleLight
 @onready var entity_node: Node3D = $Room/Entity
+@onready var entity_rig: Node3D = $Room/Entity/Rig
+@onready var entity_col: CollisionShape3D = $Room/Entity/EntityCollider/CollisionShape3D
 @onready var corner_shadow: StaticBody3D = $Room/CornerShadow
+@onready var shadow_col: CollisionShape3D = $Room/CornerShadow/CollisionShape3D
 @onready var fuse_led: MeshInstance3D = $Room/FuseBox/StatusLED
 @onready var door_mesh: MeshInstance3D = $Room/LockedDoor/DoorMesh
 @onready var hud: CanvasLayer = $TableHUD
@@ -22,10 +25,15 @@ var _seated_pos := Vector3(0.0, 0.95, 1.15)
 var _stand_pos := Vector3(0.0, 0.95, 1.95)
 var _lamp_time: float = 0.0
 var _pitch: float = 0.0
+var _jumpscare_timer: float = 0.0
 
 
 func _ready() -> void:
+	if GameState.play_mode == GameState.PlayMode.GAME_OVER:
+		GameState.start_new_run(false)
+	_apply_graphics_quality()
 	GameEvents.mode_changed.connect(_on_mode_changed)
+	GameEvents.round_started.connect(_on_round_started)
 	GameEvents.power_state_changed.connect(_on_power_state_changed)
 	GameEvents.flashlight_changed.connect(_on_flashlight_changed)
 	GameEvents.corner_shadow_changed.connect(_on_corner_shadow_changed)
@@ -33,6 +41,21 @@ func _ready() -> void:
 	_on_mode_changed(true)
 	_on_power_state_changed(GameState.power_on)
 	_on_corner_shadow_changed(GameState.corner_shadow_active)
+	if GameState.seal_level == 1 and GameState.current_score == 0 and GameState.turns_left == 4:
+		_play_wake_up_camera()
+
+
+func _play_wake_up_camera() -> void:
+	hud.play_wake_up_animation()
+	_pitch = -0.68
+	head.rotation.x = _pitch
+	camera.fov = 84.0
+	camera.rotation.z = 0.09
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(head, "rotation:x", -0.22, 1.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(camera, "fov", 72.0, 1.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(camera, "rotation:z", 0.0, 1.8).set_trans(Tween.TRANS_SINE)
+	tw.chain().tween_callback(func(): _pitch = -0.22)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -46,8 +69,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if GameState.play_mode == GameState.PlayMode.STANDING:
 		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			player.rotate_y(-event.relative.x * MOUSE_SENS)
-			_pitch = clamp(_pitch - event.relative.y * MOUSE_SENS, -1.25, 1.25)
+			var sens: float = MOUSE_SENS * SaveManager.mouse_sensitivity
+			player.rotate_y(-event.relative.x * sens)
+			_pitch = clamp(_pitch - event.relative.y * sens, -1.25, 1.25)
 			head.rotation.x = _pitch
 		elif event.is_action_pressed("toggle_flashlight"):
 			flashlight.visible = GameState.toggle_flashlight()
@@ -75,6 +99,26 @@ func _physics_process(delta: float) -> void:
 
 func _animate_atmosphere(delta: float) -> void:
 	_lamp_time += delta
+	if _jumpscare_timer > 0.0:
+		_jumpscare_timer -= delta
+		camera.position = Vector3(randf_range(-0.04, 0.04), randf_range(-0.04, 0.04), 0.0)
+		overhead_light.light_color = Color(1.0, 0.12, 0.12)
+		overhead_light.light_energy = 9.0 if randf() > 0.3 else 1.5
+		if entity_node:
+			var cam_fwd: Vector3 = -head.global_transform.basis.z
+			cam_fwd.y = 0.0
+			if cam_fwd.length_squared() < 0.001:
+				cam_fwd = Vector3.FORWARD
+			cam_fwd = cam_fwd.normalized()
+			var target_pos: Vector3 = camera.global_position + cam_fwd * 0.54 + Vector3(0.0, -0.70, 0.0)
+			entity_node.global_position = entity_node.global_position.lerp(target_pos, delta * 18.0)
+			var to_cam: Vector3 = camera.global_position - entity_node.global_position
+			entity_node.rotation.y = atan2(to_cam.x, to_cam.z)
+			if entity_rig and entity_rig.has_method("get_face_global_position"):
+				camera.look_at(entity_rig.get_face_global_position(), Vector3.UP)
+				camera.rotate_object_local(Vector3.FORWARD, sin(_lamp_time * 32.0) * 0.15)
+		return
+
 	if GameState.power_on:
 		var flicker: float = 1.0 if randf() > 0.015 else 0.45
 		overhead_light.light_energy = 4.2 * flicker
@@ -204,7 +248,39 @@ func _on_flashlight_changed(is_on: bool, _battery_pct: float) -> void:
 func _on_corner_shadow_changed(active: bool) -> void:
 	if corner_shadow:
 		corner_shadow.visible = active
+	if shadow_col:
+		shadow_col.disabled = not active
 
 
-func _on_game_over(_won: bool, _reason: String, _seal: int, _shards: int) -> void:
+func _apply_graphics_quality() -> void:
+	var we := $WorldEnvironment as WorldEnvironment
+	if we and we.environment:
+		we.environment.glow_enabled = SaveManager.graphics_quality >= 1
+		we.environment.fog_enabled = SaveManager.graphics_quality >= 1
+		overhead_light.shadow_enabled = SaveManager.graphics_quality >= 1
+		candle_light.shadow_enabled = false
+
+
+func _on_round_started(_seal: int, _target: int) -> void:
+	_jumpscare_timer = 0.0
+	camera.fov = 72.0
+	camera.position = Vector3.ZERO
+	camera.rotation = Vector3.ZERO
+	overhead_light.light_color = Color(1, 0.88, 0.7)
+	if entity_col:
+		entity_col.disabled = false
+	if entity_node:
+		entity_node.position = Vector3(0.0, 1.05, -1.25)
+
+
+func _on_game_over(won: bool, _reason: String, _seal: int, _shards: int) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not won:
+		if entity_col:
+			entity_col.disabled = true
+		_jumpscare_timer = 1.45
+		AudioManager.play_jumpscare_scream()
+		if entity_rig and entity_rig.has_method("trigger_jumpscare"):
+			entity_rig.trigger_jumpscare()
+		var tw := create_tween()
+		tw.tween_property(camera, "fov", 46.0, 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)

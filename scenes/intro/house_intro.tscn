@@ -1,0 +1,284 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/house_intro.gd" id="1_intro"]
+[ext_resource type="PackedScene" path="res://assets/models/house/Abandoned_House.glb" id="2_house"]
+[ext_resource type="Script" path="res://scripts/main/entity_rig.gd" id="3_ent"]
+[ext_resource type="Shader" path="res://shaders/horror_vhs.gdshader" id="4_vhs"]
+
+[sub_resource type="Environment" id="Environment_house"]
+background_mode = 1
+background_color = Color(0.012, 0.016, 0.028, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.22, 0.24, 0.30, 1)
+ambient_light_energy = 0.38
+tonemap_mode = 3
+tonemap_exposure = 1.08
+glow_enabled = true
+glow_intensity = 0.50
+fog_enabled = true
+fog_light_color = Color(0.025, 0.032, 0.048, 1)
+fog_density = 0.025
+
+[sub_resource type="StandardMaterial3D" id="Mat_phone_body"]
+albedo_color = Color(0.14, 0.14, 0.16, 1)
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_phone_screen"]
+albedo_color = Color(0.2, 0.88, 0.48, 1)
+emission_enabled = true
+emission = Color(0.2, 0.95, 0.48, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_bottle"]
+albedo_color = Color(0.18, 0.45, 0.16, 1)
+roughness = 0.15
+metallic = 0.1
+
+[sub_resource type="CapsuleShape3D" id="Capsule_player"]
+radius = 0.34
+height = 1.65
+
+[sub_resource type="BoxShape3D" id="Box_phone"]
+size = Vector3(0.45, 0.45, 0.45)
+
+[sub_resource type="BoxShape3D" id="Box_fridge"]
+size = Vector3(1.1, 2.0, 1.1)
+
+[sub_resource type="ShaderMaterial" id="Mat_vhs_intro"]
+shader = ExtResource("4_vhs")
+shader_parameter/sanity_ratio = 1.0
+shader_parameter/power_on = 1.0
+
+[sub_resource type="StyleBoxFlat" id="Style_panel"]
+bg_color = Color(0.04, 0.035, 0.05, 0.88)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.65, 0.28, 0.85)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+
+[sub_resource type="BoxMesh" id="Mesh_box"]
+
+[sub_resource type="CylinderMesh" id="Mesh_bottle"]
+top_radius = 0.028
+bottom_radius = 0.055
+height = 0.28
+
+[node name="HouseIntro" type="Node3D"]
+script = ExtResource("1_intro")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_house")
+
+[node name="MoonLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.92, -0.25, 0.30, 0, 0.77, 0.64, -0.39, -0.59, 0.71, 0, 12, -10)
+light_color = Color(0.45, 0.56, 0.85, 1)
+light_energy = 0.55
+
+[node name="AbandonedHouse" parent="." instance=ExtResource("2_house")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0.19, 126)
+
+[node name="ExteriorWorld" type="Node3D" parent="."]
+
+[node name="LivingLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 2.35, 5.2)
+light_color = Color(1, 0.88, 0.70, 1)
+light_energy = 2.6
+omni_range = 9.0
+
+[node name="HallLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 2.35, 0.0)
+light_color = Color(1, 0.88, 0.72, 1)
+light_energy = 2.0
+omni_range = 8.0
+
+[node name="KitchenLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 2.35, -5.0)
+light_color = Color(0.95, 0.94, 0.88, 1)
+light_energy = 2.4
+omni_range = 8.0
+
+[node name="Phone" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.22, 0.92, 5.22)
+metadata/interact_id = "phone"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Phone"]
+shape = SubResource("Box_phone")
+
+[node name="PhoneBody" type="MeshInstance3D" parent="Phone"]
+transform = Transform3D(0.11, 0, 0, 0, 0.022, 0, 0, 0, 0.19, 0, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_phone_body")
+
+[node name="PhoneScreen" type="MeshInstance3D" parent="Phone"]
+transform = Transform3D(0.09, 0, 0, 0, 0.008, 0, 0, 0, 0.16, 0, 0.014, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_phone_screen")
+
+[node name="PhoneLight" type="OmniLight3D" parent="Phone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+light_color = Color(0.25, 0.95, 0.55, 1)
+light_energy = 0.0
+omni_range = 1.6
+
+[node name="FridgeInteract" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 1.08, -6.88)
+metadata/interact_id = "fridge"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FridgeInteract"]
+shape = SubResource("Box_fridge")
+
+[node name="FridgeInteriorLight" type="OmniLight3D" parent="FridgeInteract"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.2, 0.4)
+light_color = Color(0.75, 0.9, 1, 1)
+light_energy = 0.0
+omni_range = 2.8
+
+[node name="AlcoholBottle" type="MeshInstance3D" parent="FridgeInteract"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.12, 0.25)
+visible = false
+mesh = SubResource("Mesh_bottle")
+surface_material_override/0 = SubResource("Mat_bottle")
+
+[node name="Entity" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.85, -4.5)
+visible = false
+
+[node name="Rig" type="Node3D" parent="Entity"]
+script = ExtResource("3_ent")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0.95, 5.2)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+shape = SubResource("Capsule_player")
+
+[node name="Head" type="Node3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player/Head"]
+current = true
+fov = 72.0
+
+[node name="InteractRay" type="RayCast3D" parent="Player/Head/Camera3D"]
+target_position = Vector3(0, 0, -2.8)
+
+[node name="IntroHUD" type="CanvasLayer" parent="."]
+
+[node name="VHSOverlay" type="ColorRect" parent="IntroHUD"]
+material = SubResource("Mat_vhs_intro")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MissionPanel" type="PanelContainer" parent="IntroHUD"]
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 16.0
+offset_right = 490.0
+offset_bottom = 78.0
+theme_override_styles/panel = SubResource("Style_panel")
+
+[node name="MissionLabel" type="Label" parent="IntroHUD/MissionPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 15
+text = "Mision: Disfruta una noche tranquila en casa..."
+autowrap_mode = 2
+
+[node name="SkipButton" type="Button" parent="IntroHUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -150.0
+offset_top = 16.0
+offset_right = -18.0
+offset_bottom = 50.0
+grow_horizontal = 0
+text = "Saltar Intro [Tab]"
+
+[node name="Reticle" type="Label" parent="IntroHUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -10.0
+offset_top = -14.0
+offset_right = 10.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 20
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PromptLabel" type="Label" parent="IntroHUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = 26.0
+offset_right = 240.0
+offset_bottom = 58.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+
+[node name="Blackout" type="ColorRect" parent="IntroHUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="DialoguePanel" type="PanelContainer" parent="IntroHUD"]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -142.0
+offset_right = 330.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("Style_panel")
+
+[node name="VBox" type="VBoxContainer" parent="IntroHUD/DialoguePanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SpeakerLabel" type="Label" parent="IntroHUD/DialoguePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.45, 0.48, 1)
+theme_override_font_sizes/font_size = 13
+text = "ESPOSA"
+
+[node name="TextLabel" type="Label" parent="IntroHUD/DialoguePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 2
