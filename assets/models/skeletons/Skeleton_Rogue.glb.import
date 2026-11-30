@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bt0m8dwndvk36"
-path="res://.godot/imported/gothic_statue_1k.gltf-9b0aeca8a947e16b6709e64ecb51979b.scn"
+uid="uid://psixf70tavd3"
+path="res://.godot/imported/Skeleton_Rogue.glb-b788f0eb1f67c42518d9d23ebccc31e9.scn"
 
 [deps]
 
-source_file="res://assets/models/gothic_statue/gothic_statue_1k.gltf"
-dest_files=["res://.godot/imported/gothic_statue_1k.gltf-9b0aeca8a947e16b6709e64ecb51979b.scn"]
+source_file="res://assets/models/skeletons/Skeleton_Rogue.glb"
+dest_files=["res://.godot/imported/Skeleton_Rogue.glb-b788f0eb1f67c42518d9d23ebccc31e9.scn"]
 
 [params]
 

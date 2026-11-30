@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drxk2fi8r1xmt"
-path="res://.godot/imported/gothic_statue_arm_1k.jpg-b233ec149a08fbfc67d59c6f85b8c23f.ctex"
+uid="uid://c5mw84mf8imx4"
+path="res://.godot/imported/Skeleton_Rogue_skeleton_texture.png-2caf7d1abb55473b7667b59800318db0.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "661544b1e8ba10b5a0c98b638eae6d0b"
 }
 
 [deps]
 
-source_file="res://assets/models/gothic_statue/textures/gothic_statue_arm_1k.jpg"
-dest_files=["res://.godot/imported/gothic_statue_arm_1k.jpg-b233ec149a08fbfc67d59c6f85b8c23f.ctex"]
+source_file="res://assets/models/skeletons/Skeleton_Rogue_skeleton_texture.png"
+dest_files=["res://.godot/imported/Skeleton_Rogue_skeleton_texture.png-2caf7d1abb55473b7667b59800318db0.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -1,46 +1,74 @@
 class_name EntityRig
 extends Node3D
-## Integra el modelo 3D CC0 'gothic_statue' de Poly Haven como cuerpo principal
-## de La Entidad y lo evoluciona visualmente a lo largo de los 5 Sellos.
+## Entidad con esqueleto real (Skeleton_Mage.glb) animado mediante Skeleton3D
+## y evolucion visual a lo largo de los 5 Sellos.
 
-const STATUE_SCENE := preload("res://assets/models/gothic_statue/gothic_statue_1k.gltf")
-const VOID_SHADER := preload("res://shaders/entity_void.gdshader")
+const ENTITY_SCENE := preload("res://assets/models/skeletons/Skeleton_Mage.glb")
 
-var _statue_root: Node3D
-var _statue_meshes: Array[MeshInstance3D] = []
-var _void_mat: ShaderMaterial
-var _bone_mat: StandardMaterial3D
+var _model_root: Node3D
+var _skeleton: Skeleton3D
+var _anim_player: AnimationPlayer
+var _meshes: Array[MeshInstance3D] = []
 var _eye_mat: StandardMaterial3D
+var _bone_rest_rots: Dictionary = {}
+var _bone_indices: Dictionary = {}
 
-var _left_arm: Node3D
-var _right_arm: Node3D
-var _horns_group: Node3D
-var _extra_eyes_group: Node3D
-var _eyes_pivot: Node3D
 var _time: float = 0.0
 var _current_seal: int = 1
 
 
 func _ready() -> void:
-	_setup_materials()
-	_build_statue_body()
-	_build_evolutions()
+	_eye_mat = StandardMaterial3D.new()
+	_eye_mat.albedo_color = Color(1.0, 0.16, 0.14)
+	_eye_mat.emission_enabled = true
+	_eye_mat.emission = Color(1.0, 0.06, 0.06)
+	_eye_mat.emission_energy_multiplier = 4.0
+
+	_model_root = ENTITY_SCENE.instantiate() as Node3D
+	if _model_root:
+		_model_root.position = Vector3(0.0, -0.82, 0.0)
+		_model_root.scale = Vector3.ONE * 0.92
+		add_child(_model_root)
+		_scan_nodes(_model_root)
+		_cache_bones()
+		_attach_eyes_to_head()
+
+	if _anim_player:
+		var anims := _anim_player.get_animation_list()
+		if anims.size() > 0:
+			var pick: String = anims[0]
+			for a in anims:
+				if String(a).to_lower().contains("idle"):
+					pick = a
+					break
+			_anim_player.play(pick)
+
 	GameEvents.round_started.connect(_on_round_started)
 	set_evolution(GameState.seal_level)
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _skeleton == null:
+		return
+
 	var c: float = float(_current_seal - 1) / 4.0
-	if _statue_root:
-		var sway: float = sin(_time * (0.8 + c * 0.6)) * (0.02 + c * 0.03)
-		_statue_root.rotation.z = sway
-	if _eyes_pivot:
-		_eyes_pivot.rotation.z = sin(_time * 1.1) * 0.03
-	if _left_arm and _right_arm:
-		var reach: float = -0.1 - c * 0.45
-		_left_arm.rotation.x = reach + sin(_time * 1.3) * 0.04
-		_right_arm.rotation.x = reach - sin(_time * 1.3) * 0.04
+
+	# Respiracion y balanceo del torso/pecho
+	_apply_bone_offset("chest", Vector3(sin(_time * 1.4) * 0.04 + c * 0.12, 0.0, sin(_time * 0.7) * 0.03))
+	_apply_bone_offset("spine", Vector3(0.05 + c * 0.1, sin(_time * 0.5) * 0.04, 0.0))
+
+	# Cabeza inclinada y espasmos sutiles
+	var tilt: float = 0.0 if _current_seal < 2 else (0.16 + c * 0.16)
+	var twitch: float = 0.12 if (_current_seal >= 3 and fmod(_time, 4.2) < 0.1) else 0.0
+	_apply_bone_offset("head", Vector3(sin(_time * 1.1) * 0.05, sin(_time * 0.6) * 0.08, tilt + twitch))
+
+	# Brazos alzandose y extendiendose hacia la mesa segun el Sello
+	var arm_reach: float = -0.35 - c * 0.65
+	_apply_bone_offset("upperarm.l", Vector3(arm_reach + sin(_time * 1.3) * 0.05, 0.0, 0.15))
+	_apply_bone_offset("upperarm.r", Vector3(arm_reach - sin(_time * 1.3) * 0.05, 0.0, -0.15))
+	_apply_bone_offset("forearm.l", Vector3(-0.35 - c * 0.3, 0.0, 0.0))
+	_apply_bone_offset("forearm.r", Vector3(-0.35 - c * 0.3, 0.0, 0.0))
 
 
 func _on_round_started(seal_level: int, _target: int) -> void:
@@ -51,154 +79,71 @@ func set_evolution(seal_level: int) -> void:
 	_current_seal = clamp(seal_level, 1, 5)
 	var c: float = float(_current_seal - 1) / 4.0
 
-	if _void_mat:
-		_void_mat.set_shader_parameter("corruption", 0.15 + c * 0.85)
 	if _eye_mat:
-		_eye_mat.emission_energy_multiplier = 3.5 + c * 4.5
+		_eye_mat.emission_energy_multiplier = 4.0 + c * 5.0
 
-	for m in _statue_meshes:
-		var mat := m.get_active_material(0) as StandardMaterial3D
-		if mat:
-			mat.albedo_color = Color(0.55 - c * 0.25, 0.50 - c * 0.34, 0.52 - c * 0.34)
-			mat.emission_enabled = _current_seal >= 3
-			mat.emission = Color(0.55, 0.04, 0.05)
-			mat.emission_energy_multiplier = c * 0.45
-
-	if _horns_group:
-		_horns_group.visible = _current_seal >= 2
-		_horns_group.scale = Vector3.ONE * (0.7 + c * 0.5)
-	if _left_arm and _right_arm:
-		_left_arm.visible = _current_seal >= 2
-		_right_arm.visible = _current_seal >= 2
-	if _extra_eyes_group:
-		_extra_eyes_group.visible = _current_seal >= 4
+	for mi in _meshes:
+		for s in range(mi.get_surface_override_material_count()):
+			var mat := mi.get_active_material(s) as StandardMaterial3D
+			if mat:
+				mat.albedo_color = Color(0.32 - c * 0.14, 0.24 - c * 0.16, 0.28 - c * 0.18)
+				mat.roughness = 0.78
+				mat.emission_enabled = _current_seal >= 3
+				mat.emission = Color(0.55, 0.03, 0.04)
+				mat.emission_energy_multiplier = c * 0.5
 
 
-func _setup_materials() -> void:
-	_void_mat = ShaderMaterial.new()
-	_void_mat.shader = VOID_SHADER
-	_void_mat.set_shader_parameter("corruption", 0.15)
-
-	_bone_mat = StandardMaterial3D.new()
-	_bone_mat.albedo_color = Color(0.58, 0.52, 0.44)
-	_bone_mat.roughness = 0.72
-
-	_eye_mat = StandardMaterial3D.new()
-	_eye_mat.albedo_color = Color(1.0, 0.18, 0.16)
-	_eye_mat.emission_enabled = true
-	_eye_mat.emission = Color(1.0, 0.08, 0.08)
-	_eye_mat.emission_energy_multiplier = 3.5
-
-
-func _build_statue_body() -> void:
-	_statue_root = STATUE_SCENE.instantiate() as Node3D
-	if _statue_root == null:
-		return
-	add_child(_statue_root)
-
-	_collect_meshes(_statue_root)
-	# Normalizar altura y centrar frente a la mesa
-	var aabb := AABB()
-	var first: bool = true
-	for m in _statue_meshes:
-		var maabb: AABB = m.get_aabb()
-		if first:
-			aabb = maabb
-			first = false
-		else:
-			aabb = aabb.merge(maabb)
-
-	var h: float = max(0.01, aabb.size.y)
-	var target_height: float = 1.68
-	var s: float = target_height / h
-	_statue_root.scale = Vector3.ONE * s
-	var center_xz := Vector2(aabb.position.x + aabb.size.x * 0.5, aabb.position.z + aabb.size.z * 0.5)
-	_statue_root.position = Vector3(-center_xz.x * s, -0.78 - aabb.position.y * s, -center_xz.y * s)
-
-
-func _collect_meshes(node: Node) -> void:
-	if node is MeshInstance3D:
+func _scan_nodes(node: Node) -> void:
+	if node is Skeleton3D and _skeleton == null:
+		_skeleton = node as Skeleton3D
+	elif node is AnimationPlayer and _anim_player == null:
+		_anim_player = node as AnimationPlayer
+	elif node is MeshInstance3D:
 		var mi := node as MeshInstance3D
-		var orig := mi.get_active_material(0)
-		if orig is StandardMaterial3D:
-			var dup := orig.duplicate() as StandardMaterial3D
-			mi.set_surface_override_material(0, dup)
-		_statue_meshes.append(mi)
+		for s in range(mi.mesh.get_surface_count() if mi.mesh else 0):
+			var orig := mi.get_active_material(s)
+			if orig is StandardMaterial3D:
+				mi.set_surface_override_material(s, orig.duplicate())
+		_meshes.append(mi)
 	for child in node.get_children():
-		_collect_meshes(child)
+		_scan_nodes(child)
 
 
-func _build_evolutions() -> void:
-	# Ojos emisivos bajo el velo de la estatua
-	_eyes_pivot = Node3D.new()
-	_eyes_pivot.position = Vector3(0, 0.62, 0.14)
-	add_child(_eyes_pivot)
+func _cache_bones() -> void:
+	if _skeleton == null:
+		return
+	var targets := ["spine", "chest", "head", "upperarm.l", "upperarm.r", "forearm.l", "forearm.r"]
+	for i in range(_skeleton.get_bone_count()):
+		var bname: String = _skeleton.get_bone_name(i).to_lower()
+		for t in targets:
+			if not _bone_indices.has(t) and bname.contains(t):
+				_bone_indices[t] = i
+				_bone_rest_rots[t] = _skeleton.get_bone_pose_rotation(i)
+
+
+func _apply_bone_offset(key: String, euler_rad: Vector3) -> void:
+	if not _bone_indices.has(key):
+		return
+	var idx: int = _bone_indices[key]
+	var base_q: Quaternion = _bone_rest_rots[key]
+	var delta_q := Quaternion.from_euler(euler_rad)
+	_skeleton.set_bone_pose_rotation(idx, base_q * delta_q)
+
+
+func _attach_eyes_to_head() -> void:
+	if _skeleton == null or not _bone_indices.has("head"):
+		return
+	var head_idx: int = _bone_indices["head"]
+	var attach := BoneAttachment3D.new()
+	attach.bone_name = _skeleton.get_bone_name(head_idx)
+	_skeleton.add_child(attach)
+
 	for side in [-1.0, 1.0]:
-		var pupil := _make_part(SphereMesh.new(), _eye_mat, Vector3(side * 0.055, 0.0, 0.04))
-		(pupil.mesh as SphereMesh).radius = 0.012
-		(pupil.mesh as SphereMesh).height = 0.024
-		_eyes_pivot.add_child(pupil)
-
-	# Cuernos oseos emergentes (Sello 2+)
-	_horns_group = Node3D.new()
-	_horns_group.position = Vector3(0, 0.78, 0.02)
-	_horns_group.visible = false
-	add_child(_horns_group)
-	for side in [-1.0, 1.0]:
-		var horn := _make_part(CylinderMesh.new(), _bone_mat, Vector3(side * 0.13, 0.18, -0.02))
-		(horn.mesh as CylinderMesh).top_radius = 0.005
-		(horn.mesh as CylinderMesh).bottom_radius = 0.032
-		(horn.mesh as CylinderMesh).height = 0.36
-		horn.rotation = Vector3(-0.25, 0.0, -side * 0.45)
-		_horns_group.add_child(horn)
-
-	# Ojos adicionales en frente y pecho (Sello 4+)
-	_extra_eyes_group = Node3D.new()
-	_extra_eyes_group.visible = false
-	add_child(_extra_eyes_group)
-	for pos in [Vector3(0, 0.74, 0.18), Vector3(-0.08, 0.25, 0.20), Vector3(0.08, 0.25, 0.20)]:
-		var ex := _make_part(SphereMesh.new(), _eye_mat, pos)
-		(ex.mesh as SphereMesh).radius = 0.013
-		(ex.mesh as SphereMesh).height = 0.026
-		_extra_eyes_group.add_child(ex)
-
-	# Brazos largos oscuros con garras hacia la mesa (Sello 2+)
-	_left_arm = _build_arm(-1.0)
-	_right_arm = _build_arm(1.0)
-	add_child(_left_arm)
-	add_child(_right_arm)
-
-
-func _build_arm(side: float) -> Node3D:
-	var arm_pivot := Node3D.new()
-	arm_pivot.position = Vector3(side * 0.32, 0.32, 0.04)
-
-	var upper := _make_part(CapsuleMesh.new(), _void_mat, Vector3(side * 0.04, -0.24, 0.08))
-	(upper.mesh as CapsuleMesh).radius = 0.055
-	(upper.mesh as CapsuleMesh).height = 0.52
-	upper.rotation.x = 0.35
-	arm_pivot.add_child(upper)
-
-	var fore := _make_part(CapsuleMesh.new(), _void_mat, Vector3(side * 0.02, -0.44, 0.34))
-	(fore.mesh as CapsuleMesh).radius = 0.042
-	(fore.mesh as CapsuleMesh).height = 0.52
-	fore.rotation.x = 1.15
-	arm_pivot.add_child(fore)
-
-	for c_idx in range(-1, 2):
-		var claw := _make_part(CylinderMesh.new(), _bone_mat, Vector3(side * 0.02 + float(c_idx) * 0.022, -0.52, 0.62))
-		(claw.mesh as CylinderMesh).top_radius = 0.002
-		(claw.mesh as CylinderMesh).bottom_radius = 0.011
-		(claw.mesh as CylinderMesh).height = 0.14
-		claw.rotation.x = 1.45
-		arm_pivot.add_child(claw)
-
-	return arm_pivot
-
-
-func _make_part(mesh_res: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.mesh = mesh_res
-	m.material_override = mat
-	m.position = pos
-	return m
+		var eye := MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		sp.radius = 0.032
+		sp.height = 0.064
+		eye.mesh = sp
+		eye.material_override = _eye_mat
+		eye.position = Vector3(side * 0.085, 0.22, 0.16)
+		attach.add_child(eye)
