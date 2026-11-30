@@ -273,6 +273,14 @@ func _on_room_event_resolved(_event_id: String, reward_text: String) -> void:
 func _on_game_over(won: bool, reason: String, seal_reached: int, shards_earned: int) -> void:
 	seated_panel.visible = false
 	standing_hud.visible = false
+	if not won:
+		var mat := vhs_overlay.material as ShaderMaterial
+		if mat:
+			mat.set_shader_parameter("sanity_ratio", 0.0)
+			mat.set_shader_parameter("power_on", 0.0)
+		await get_tree().create_timer(1.15).timeout
+		if GameState.play_mode != GameState.PlayMode.GAME_OVER:
+			return
 	end_screen.visible = true
 	end_title.text = "ESCAPASTE DE LA MESA" if won else "LA ENTIDAD TE RECLAMO"
 	end_reason.text = "%s\n\nSello alcanzado: %d | Fragmentos: %d" % [reason, seal_reached, shards_earned]

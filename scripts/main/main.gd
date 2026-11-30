@@ -13,6 +13,7 @@ const MOUSE_SENS := 0.0024
 @onready var overhead_light: SpotLight3D = $Room/OverheadLamp/SpotLight3D
 @onready var candle_light: OmniLight3D = $Room/Table/CandleLight
 @onready var entity_node: Node3D = $Room/Entity
+@onready var entity_rig: Node3D = $Room/Entity/Rig
 @onready var corner_shadow: StaticBody3D = $Room/CornerShadow
 @onready var fuse_led: MeshInstance3D = $Room/FuseBox/StatusLED
 @onready var door_mesh: MeshInstance3D = $Room/LockedDoor/DoorMesh
@@ -22,6 +23,7 @@ var _seated_pos := Vector3(0.0, 0.95, 1.15)
 var _stand_pos := Vector3(0.0, 0.95, 1.95)
 var _lamp_time: float = 0.0
 var _pitch: float = 0.0
+var _jumpscare_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -29,6 +31,7 @@ func _ready() -> void:
 		GameState.start_new_run(false)
 	_apply_graphics_quality()
 	GameEvents.mode_changed.connect(_on_mode_changed)
+	GameEvents.round_started.connect(_on_round_started)
 	GameEvents.power_state_changed.connect(_on_power_state_changed)
 	GameEvents.flashlight_changed.connect(_on_flashlight_changed)
 	GameEvents.corner_shadow_changed.connect(_on_corner_shadow_changed)
@@ -79,6 +82,18 @@ func _physics_process(delta: float) -> void:
 
 func _animate_atmosphere(delta: float) -> void:
 	_lamp_time += delta
+	if _jumpscare_timer > 0.0:
+		_jumpscare_timer -= delta
+		camera.position = Vector3(randf_range(-0.045, 0.045), randf_range(-0.045, 0.045), 0.0)
+		overhead_light.light_color = Color(1.0, 0.12, 0.12)
+		overhead_light.light_energy = 8.0 if randf() > 0.35 else 1.5
+		if entity_node:
+			var target_pos: Vector3 = camera.global_position + (-camera.global_transform.basis.z * 0.56) + Vector3(0.0, -0.34, 0.0)
+			entity_node.global_position = entity_node.global_position.lerp(target_pos, delta * 18.0)
+			var to_cam: Vector3 = camera.global_position - entity_node.global_position
+			entity_node.rotation.y = atan2(to_cam.x, to_cam.z)
+		return
+
 	if GameState.power_on:
 		var flicker: float = 1.0 if randf() > 0.015 else 0.45
 		overhead_light.light_energy = 4.2 * flicker
@@ -219,5 +234,21 @@ func _apply_graphics_quality() -> void:
 		candle_light.shadow_enabled = SaveManager.graphics_quality >= 2
 
 
-func _on_game_over(_won: bool, _reason: String, _seal: int, _shards: int) -> void:
+func _on_round_started(_seal: int, _target: int) -> void:
+	_jumpscare_timer = 0.0
+	camera.fov = 72.0
+	camera.position = Vector3.ZERO
+	overhead_light.light_color = Color(1, 0.88, 0.7)
+	if entity_node:
+		entity_node.position = Vector3(0.0, 1.05, -1.25)
+
+
+func _on_game_over(won: bool, _reason: String, _seal: int, _shards: int) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not won:
+		_jumpscare_timer = 1.15
+		AudioManager.play_jumpscare_scream()
+		if entity_rig and entity_rig.has_method("trigger_jumpscare"):
+			entity_rig.trigger_jumpscare()
+		var tw := create_tween()
+		tw.tween_property(camera, "fov", 48.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)

@@ -113,3 +113,15 @@ func play_voice_blip(is_entity: bool) -> void:
 		_play_burst(0.055, 88.0, 62.0, 0.25)
 	else:
 		_play_burst(0.04, 290.0, 240.0, 0.12)
+
+
+func play_jumpscare_scream() -> void:
+	if _sfx_player == null:
+		return
+	var prev_db: float = _sfx_player.volume_db
+	_sfx_player.volume_db = 0.0
+	_play_burst(0.85, 860.0, 145.0, 0.68)
+	get_tree().create_timer(0.9).timeout.connect(func():
+		if _sfx_player:
+			_sfx_player.volume_db = prev_db
+	)

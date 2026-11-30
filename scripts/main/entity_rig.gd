@@ -62,6 +62,12 @@ func _on_dialogue_requested(_speaker: String, text: String, is_entity: bool) -> 
 		_talk_timer = clamp(float(text.length()) * 0.032, 0.8, 3.2)
 
 
+func trigger_jumpscare() -> void:
+	_talk_timer = 1.1
+	if _anim_player and _anim_player.has_animation("jumpscare"):
+		_anim_player.play("jumpscare")
+
+
 func set_evolution(seal_level: int) -> void:
 	_current_seal = clamp(seal_level, 1, 5)
 	var c: float = float(_current_seal - 1) / 4.0
@@ -256,6 +262,32 @@ func _build_animations() -> void:
 		[1.1, Vector3(-0.55, 0, -0.12)],
 	])
 	lib.add_animation("lean_in", lean)
+
+	# Animacion JUMPSCARE (se abalanza hacia la camara con garras abiertas)
+	var js := Animation.new()
+	js.length = 1.1
+	_add_rot_track(js, "Skeleton3D:spine", [
+		[0.0, Vector3(0.0, 0, 0)],
+		[0.12, Vector3(0.45, 0, 0)],
+		[1.1, Vector3(0.48, 0, 0)],
+	])
+	_add_rot_track(js, "Skeleton3D:head", [
+		[0.0, Vector3(0.05, 0, 0)],
+		[0.12, Vector3(-0.15, 0.12, -0.18)],
+		[0.35, Vector3(-0.1, -0.14, 0.22)],
+		[1.1, Vector3(-0.12, 0.0, 0.0)],
+	])
+	_add_rot_track(js, "Skeleton3D:upperarm_l", [
+		[0.0, Vector3(-0.55, 0, 0.12)],
+		[0.14, Vector3(-1.65, 0.2, -0.1)],
+		[1.1, Vector3(-1.7, 0.2, -0.1)],
+	])
+	_add_rot_track(js, "Skeleton3D:upperarm_r", [
+		[0.0, Vector3(-0.55, 0, -0.12)],
+		[0.14, Vector3(-1.65, -0.2, 0.1)],
+		[1.1, Vector3(-1.7, -0.2, 0.1)],
+	])
+	lib.add_animation("jumpscare", js)
 
 	_anim_player.add_animation_library("", lib)
 
