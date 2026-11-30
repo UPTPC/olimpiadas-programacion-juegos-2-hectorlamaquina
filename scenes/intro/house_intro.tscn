@@ -1,0 +1,373 @@
+[gd_scene load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://scripts/intro/house_intro.gd" id="1_intro"]
+[ext_resource type="Script" path="res://scripts/main/entity_rig.gd" id="2_ent"]
+[ext_resource type="Shader" path="res://shaders/horror_vhs.gdshader" id="3_vhs"]
+[ext_resource type="Texture2D" path="res://assets/textures/dark_wooden_planks/Diffuse.jpg" id="4_wd"]
+[ext_resource type="Texture2D" path="res://assets/textures/dark_wooden_planks/nor_gl.jpg" id="5_wn"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete_wall_005/Diffuse.jpg" id="6_cd"]
+[ext_resource type="Texture2D" path="res://assets/textures/concrete_wall_005/nor_gl.jpg" id="7_cn"]
+
+[sub_resource type="Environment" id="Environment_house"]
+background_mode = 1
+background_color = Color(0.04, 0.035, 0.045, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.45, 0.38, 0.30, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 3
+tonemap_exposure = 1.05
+glow_enabled = true
+glow_intensity = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Mat_floor_house"]
+albedo_color = Color(0.75, 0.64, 0.54, 1)
+albedo_texture = ExtResource("4_wd")
+normal_enabled = true
+normal_texture = ExtResource("5_wn")
+roughness = 0.72
+uv1_scale = Vector3(0.45, 0.45, 0.45)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_wall_house"]
+albedo_color = Color(0.72, 0.67, 0.60, 1)
+albedo_texture = ExtResource("6_cd")
+normal_enabled = true
+normal_texture = ExtResource("7_cn")
+roughness = 0.88
+uv1_scale = Vector3(0.4, 0.4, 0.4)
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_sofa"]
+albedo_color = Color(0.24, 0.22, 0.26, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_wood_furniture"]
+albedo_color = Color(0.32, 0.20, 0.12, 1)
+albedo_texture = ExtResource("4_wd")
+roughness = 0.68
+uv1_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_fridge"]
+albedo_color = Color(0.78, 0.80, 0.84, 1)
+metallic = 0.35
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="Mat_phone_screen"]
+albedo_color = Color(0.2, 0.85, 0.45, 1)
+emission_enabled = true
+emission = Color(0.2, 0.9, 0.45, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_bottle"]
+albedo_color = Color(0.18, 0.42, 0.16, 1)
+roughness = 0.18
+metallic = 0.1
+
+[sub_resource type="CapsuleShape3D" id="Capsule_player"]
+radius = 0.35
+height = 1.7
+
+[sub_resource type="BoxShape3D" id="Box_phone"]
+size = Vector3(0.45, 0.4, 0.45)
+
+[sub_resource type="BoxShape3D" id="Box_fridge"]
+size = Vector3(1.1, 2.1, 1.0)
+
+[sub_resource type="ShaderMaterial" id="Mat_vhs_intro"]
+shader = ExtResource("3_vhs")
+shader_parameter/sanity_ratio = 1.0
+shader_parameter/power_on = 1.0
+
+[sub_resource type="StyleBoxFlat" id="Style_panel"]
+bg_color = Color(0.04, 0.035, 0.05, 0.88)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.65, 0.28, 0.85)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+
+[sub_resource type="BoxMesh" id="Mesh_box"]
+
+[sub_resource type="CylinderMesh" id="Mesh_bottle"]
+top_radius = 0.028
+bottom_radius = 0.055
+height = 0.28
+
+[node name="HouseIntro" type="Node3D"]
+script = ExtResource("1_intro")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_house")
+
+[node name="House" type="Node3D" parent="."]
+
+[node name="Floor" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+use_collision = true
+size = Vector3(10, 0.2, 8)
+material = SubResource("Mat_floor_house")
+
+[node name="Ceiling" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 0)
+use_collision = true
+size = Vector3(10, 0.2, 8)
+material = SubResource("Mat_wall_house")
+
+[node name="WallNorth" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, -4)
+use_collision = true
+size = Vector3(10, 3.1, 0.2)
+material = SubResource("Mat_wall_house")
+
+[node name="WallSouth" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 4)
+use_collision = true
+size = Vector3(10, 3.1, 0.2)
+material = SubResource("Mat_wall_house")
+
+[node name="WallWest" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.55, 0)
+use_collision = true
+size = Vector3(0.2, 3.1, 8)
+material = SubResource("Mat_wall_house")
+
+[node name="WallEast" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1.55, 0)
+use_collision = true
+size = Vector3(0.2, 3.1, 8)
+material = SubResource("Mat_wall_house")
+
+[node name="LivingLight" type="OmniLight3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 2.85, 0.5)
+light_color = Color(1, 0.90, 0.74, 1)
+light_energy = 2.4
+shadow_enabled = true
+omni_range = 8.0
+
+[node name="KitchenLight" type="OmniLight3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 2.85, -1.6)
+light_color = Color(0.95, 0.94, 0.88, 1)
+light_energy = 2.0
+shadow_enabled = true
+omni_range = 7.0
+
+[node name="Sofa" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.35, 1.8)
+use_collision = true
+size = Vector3(2.4, 0.7, 0.95)
+material = SubResource("Mat_sofa")
+
+[node name="SofaBack" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.8, 2.2)
+use_collision = true
+size = Vector3(2.4, 0.55, 0.2)
+material = SubResource("Mat_sofa")
+
+[node name="CoffeeTable" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.25, 0.1)
+use_collision = true
+size = Vector3(1.4, 0.5, 0.8)
+material = SubResource("Mat_wood_furniture")
+
+[node name="KitchenCounter" type="CSGBox3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.45, -3.4)
+use_collision = true
+size = Vector3(2.6, 0.9, 0.85)
+material = SubResource("Mat_wood_furniture")
+
+[node name="Phone" type="StaticBody3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0.53, 0.1)
+metadata/interact_id = "phone"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="House/Phone"]
+shape = SubResource("Box_phone")
+
+[node name="PhoneBody" type="MeshInstance3D" parent="House/Phone"]
+transform = Transform3D(0.11, 0, 0, 0, 0.022, 0, 0, 0, 0.19, 0, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_sofa")
+
+[node name="PhoneScreen" type="MeshInstance3D" parent="House/Phone"]
+transform = Transform3D(0.09, 0, 0, 0, 0.008, 0, 0, 0, 0.16, 0, 0.014, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_phone_screen")
+
+[node name="PhoneLight" type="OmniLight3D" parent="House/Phone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.18, 0)
+light_color = Color(0.25, 0.95, 0.55, 1)
+light_energy = 0.0
+omni_range = 1.6
+
+[node name="Fridge" type="StaticBody3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 1.0, -3.3)
+metadata/interact_id = "fridge"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="House/Fridge"]
+shape = SubResource("Box_fridge")
+
+[node name="FridgeBody" type="CSGBox3D" parent="House/Fridge"]
+size = Vector3(0.95, 2.0, 0.78)
+material = SubResource("Mat_fridge")
+
+[node name="FridgeInteriorLight" type="OmniLight3D" parent="House/Fridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0.35)
+light_color = Color(0.75, 0.9, 1, 1)
+light_energy = 0.0
+omni_range = 2.6
+
+[node name="FridgeDoorPivot" type="Node3D" parent="House/Fridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.47, 0, 0.40)
+
+[node name="DoorPanel" type="MeshInstance3D" parent="House/Fridge/FridgeDoorPivot"]
+transform = Transform3D(0.95, 0, 0, 0, 1.98, 0, 0, 0, 0.07, -0.47, 0, 0)
+mesh = SubResource("Mesh_box")
+surface_material_override/0 = SubResource("Mat_fridge")
+
+[node name="AlcoholBottle" type="MeshInstance3D" parent="House/Fridge"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.12, 0.24)
+visible = false
+mesh = SubResource("Mesh_bottle")
+surface_material_override/0 = SubResource("Mat_bottle")
+
+[node name="Entity" type="Node3D" parent="House"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.05, -2.1)
+visible = false
+
+[node name="Rig" type="Node3D" parent="House/Entity"]
+script = ExtResource("2_ent")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.95, 1.1)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+shape = SubResource("Capsule_player")
+
+[node name="Head" type="Node3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player/Head"]
+current = true
+fov = 72.0
+
+[node name="InteractRay" type="RayCast3D" parent="Player/Head/Camera3D"]
+target_position = Vector3(0, 0, -2.6)
+
+[node name="IntroHUD" type="CanvasLayer" parent="."]
+
+[node name="VHSOverlay" type="ColorRect" parent="IntroHUD"]
+material = SubResource("Mat_vhs_intro")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MissionPanel" type="PanelContainer" parent="IntroHUD"]
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 16.0
+offset_right = 460.0
+offset_bottom = 78.0
+theme_override_styles/panel = SubResource("Style_panel")
+
+[node name="MissionLabel" type="Label" parent="IntroHUD/MissionPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 15
+text = "Mision: Disfruta una noche tranquila en casa..."
+autowrap_mode = 2
+
+[node name="SkipButton" type="Button" parent="IntroHUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -150.0
+offset_top = 16.0
+offset_right = -18.0
+offset_bottom = 50.0
+grow_horizontal = 0
+text = "Saltar Intro [Tab]"
+
+[node name="Reticle" type="Label" parent="IntroHUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -10.0
+offset_top = -14.0
+offset_right = 10.0
+offset_bottom = 14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 20
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PromptLabel" type="Label" parent="IntroHUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = 26.0
+offset_right = 240.0
+offset_bottom = 58.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+
+[node name="Blackout" type="ColorRect" parent="IntroHUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="DialoguePanel" type="PanelContainer" parent="IntroHUD"]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -142.0
+offset_right = 330.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("Style_panel")
+
+[node name="VBox" type="VBoxContainer" parent="IntroHUD/DialoguePanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SpeakerLabel" type="Label" parent="IntroHUD/DialoguePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.45, 0.48, 1)
+theme_override_font_sizes/font_size = 13
+text = "ESPOSA"
+
+[node name="TextLabel" type="Label" parent="IntroHUD/DialoguePanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 2

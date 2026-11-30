@@ -178,7 +178,7 @@ func _on_continue_pressed() -> void:
 func _on_new_game_pressed() -> void:
 	AudioManager.play_card_snap()
 	GameState.start_new_run(true)
-	get_tree().change_scene_to_file("res://scenes/main/main.tscn")
+	get_tree().change_scene_to_file("res://scenes/intro/house_intro.tscn")
 
 
 func _move_camera_to(pos: Vector3, rot: Vector3, duration: float, on_done: Callable) -> void:

@@ -125,3 +125,11 @@ func play_jumpscare_scream() -> void:
 		if _sfx_player:
 			_sfx_player.volume_db = prev_db
 	)
+
+
+func play_phone_ring() -> void:
+	_play_burst(0.32, 940.0, 880.0, 0.05)
+
+
+func play_phone_hangup() -> void:
+	_play_burst(0.22, 440.0, 420.0, 0.02)
