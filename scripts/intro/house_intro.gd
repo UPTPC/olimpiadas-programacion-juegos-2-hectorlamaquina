@@ -16,6 +16,8 @@ enum Stage {
 const MOVE_SPEED := 3.8
 const MOUSE_SENS := 0.0024
 const PLAYER_FLOOR_Y := 0.95
+const DOOR_OPEN_ANGLE := 1.48
+const DOOR_THRESHOLD_POS := Vector3(6.50, 0.95, 8.04)
 const GRASS_WIND_SHADER := preload("res://shaders/grass_wind.gdshader")
 const CONVEX_FURNITURE_GROUPS := ["Sillones", "Mesas", "Libreros", "Estanterias", "Lavanderia", "Television "]
 const CONVEX_FURNITURE_NAMES := [
@@ -56,6 +58,16 @@ const TRIMESH_STRUCTURE_NAMES := [
 @onready var blackout: ColorRect = $IntroHUD/Blackout
 
 var _fridge_door_mesh: Node3D
+var _front_door_mesh: MeshInstance3D
+var _door_collider_pivot: Node3D
+var _door_interact: StaticBody3D
+var _door_collision: CollisionShape3D
+var _door_open: bool = false
+var _door_animating: bool = false
+var _phone_ring_3d: AudioStreamPlayer3D
+var _rain_audio: AudioStreamPlayer
+var _rain_vol_db: float = -20.5
+var _rain_cutoff: float = 720.0
 var _stage: Stage = Stage.PEACEFUL
 var _pitch: float = 0.0
 var _time: float = 0.0
@@ -71,11 +83,14 @@ func _ready() -> void:
 	player.floor_max_angle = 0.0
 	skip_btn.pressed.connect(_finish_intro)
 
+	_setup_audio_listener()
 	_setup_house_asset()
 	_setup_exterior_neighborhood()
 	_setup_exterior_bounds()
 	_setup_animated_grass()
 	_setup_rain_particles()
+	_setup_phone_3d_audio()
+	_setup_rain_audio()
 
 	# Orientar al jugador hacia la mesa de la sala
 	player.look_at(Vector3(phone_node.global_position.x, player.global_position.y, phone_node.global_position.z), Vector3.UP)
@@ -126,10 +141,7 @@ func _setup_house_asset() -> void:
 		fridge_interact.global_position = refri.global_position
 	_fridge_door_mesh = _find_node_recursive(house_root, "Puerta_R_001") as Node3D
 
-	# Abrir un poco la puerta principal para poder asomarse a ver la calle y la lluvia
-	var front_door := _find_node_recursive(house_root, "Puerta") as Node3D
-	if front_door:
-		front_door.rotation.y = 0.65
+	_setup_front_door()
 
 	# Lamparas de techo limpias en las habitaciones
 	var lamp_scene := load("res://assets/models/exterior/modern_ceiling_lamp_01/modern_ceiling_lamp_01.gltf") as PackedScene
@@ -179,6 +191,65 @@ func _enable_concave_backface_collision(mesh_inst: MeshInstance3D) -> void:
 			for cs in c.get_children():
 				if cs is CollisionShape3D and cs.shape is ConcavePolygonShape3D:
 					(cs.shape as ConcavePolygonShape3D).backface_collision = true
+
+
+func _setup_audio_listener() -> void:
+	var listener := AudioListener3D.new()
+	camera.add_child(listener)
+	listener.make_current()
+
+
+func _setup_front_door() -> void:
+	_front_door_mesh = _find_node_recursive(house_root, "Puerta") as MeshInstance3D
+	if _front_door_mesh == null:
+		return
+	_door_open = false
+	_front_door_mesh.rotation.y = 0.0
+
+	var local_aabb: AABB = _front_door_mesh.get_aabb()
+	var closed_aabb: AABB = _front_door_mesh.global_transform * local_aabb
+	var hinge_pos: Vector3 = _front_door_mesh.global_position
+	var box_center_world: Vector3 = closed_aabb.position + closed_aabb.size * 0.5
+
+	_door_collider_pivot = Node3D.new()
+	_door_collider_pivot.name = "FrontDoorPivot"
+	_door_collider_pivot.position = hinge_pos
+	exterior_world.add_child(_door_collider_pivot)
+
+	_door_interact = StaticBody3D.new()
+	_door_interact.name = "FrontDoorInteract"
+	_door_interact.position = box_center_world - hinge_pos
+	_door_interact.set_meta("interact_id", "front_door")
+	_door_collider_pivot.add_child(_door_interact)
+
+	_door_collision = CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(maxf(closed_aabb.size.x, 0.92), maxf(closed_aabb.size.y, 2.13), 0.12)
+	_door_collision.shape = box
+	_door_interact.add_child(_door_collision)
+
+
+func _setup_phone_3d_audio() -> void:
+	_phone_ring_3d = AudioStreamPlayer3D.new()
+	_phone_ring_3d.name = "PhoneRing3D"
+	_phone_ring_3d.stream = AudioManager.create_phone_ring_stream()
+	_phone_ring_3d.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	_phone_ring_3d.unit_size = 1.6
+	_phone_ring_3d.max_distance = 17.0
+	_phone_ring_3d.max_db = 2.0
+	_phone_ring_3d.volume_db = 0.0
+	phone_node.add_child(_phone_ring_3d)
+
+
+func _setup_rain_audio() -> void:
+	_rain_audio = AudioStreamPlayer.new()
+	_rain_audio.name = "RainAudio"
+	_rain_audio.bus = "Rain"
+	_rain_audio.stream = AudioManager.create_rain_stream(4.0)
+	_rain_audio.volume_db = 0.0
+	add_child(_rain_audio)
+	AudioManager.set_rain_occlusion(_rain_vol_db, _rain_cutoff)
+	_rain_audio.play()
 
 
 func _setup_exterior_neighborhood() -> void:
@@ -354,22 +425,6 @@ func _find_mesh_in(n: Node) -> Mesh:
 
 
 func _setup_rain_particles() -> void:
-	var rain := GPUParticles3D.new()
-	rain.amount = 520
-	rain.lifetime = 1.15
-	rain.visibility_aabb = AABB(Vector3(-30, -10, -15), Vector3(60, 25, 50))
-	rain.position = Vector3(4.0, 9.0, 20.0)
-
-	var pmat := ParticleProcessMaterial.new()
-	pmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pmat.emission_box_extents = Vector3(24.0, 0.5, 16.0)
-	pmat.direction = Vector3(-0.08, -1.0, 0.04)
-	pmat.spread = 2.0
-	pmat.initial_velocity_min = 14.0
-	pmat.initial_velocity_max = 18.0
-	pmat.gravity = Vector3(0, -9.8, 0)
-	rain.process_material = pmat
-
 	var drop_mesh := BoxMesh.new()
 	drop_mesh.size = Vector3(0.015, 0.42, 0.015)
 	var drop_mat := StandardMaterial3D.new()
@@ -377,9 +432,31 @@ func _setup_rain_particles() -> void:
 	drop_mat.albedo_color = Color(0.65, 0.78, 0.95, 0.45)
 	drop_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	drop_mesh.material = drop_mat
-	rain.draw_pass_1 = drop_mesh
 
-	exterior_world.add_child(rain)
+	# Emisores estrictamente fuera de Casa (x in [-22.6, 13.7], z in [-12.7, 8.2]) para no entrar dentro
+	var rain_zones: Array[Array] = [
+		[420, Vector3(2.0, 9.5, 19.0), Vector3(24.0, 0.5, 10.1), Vector3(-0.02, -1.0, 0.03), AABB(Vector3(-28, -11, -12), Vector3(56, 22, 26))],
+		[140, Vector3(-4.0, 9.5, -19.5), Vector3(20.0, 0.5, 5.8), Vector3(-0.02, -1.0, -0.02), AABB(Vector3(-24, -11, -8), Vector3(48, 22, 16))],
+		[90, Vector3(19.5, 9.5, -2.0), Vector3(5.0, 0.5, 10.8), Vector3(0.02, -1.0, 0.02), AABB(Vector3(-8, -11, -13), Vector3(16, 22, 26))],
+	]
+	for zone in rain_zones:
+		var rain := GPUParticles3D.new()
+		rain.amount = zone[0]
+		rain.lifetime = 1.0
+		rain.position = zone[1]
+		rain.visibility_aabb = zone[4]
+
+		var pmat := ParticleProcessMaterial.new()
+		pmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pmat.emission_box_extents = zone[2]
+		pmat.direction = zone[3]
+		pmat.spread = 1.2
+		pmat.initial_velocity_min = 14.5
+		pmat.initial_velocity_max = 17.5
+		pmat.gravity = Vector3(0, -9.8, 0)
+		rain.process_material = pmat
+		rain.draw_pass_1 = drop_mesh
+		exterior_world.add_child(rain)
 
 
 func _find_node_recursive(node: Node, target_name: String) -> Node:
@@ -411,14 +488,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	_update_immersive_audio(delta)
 
 	if _stage == Stage.PHONE_RINGING:
 		_ring_timer -= delta
 		phone_node.position.x = _phone_base_x + sin(_time * 48.0) * 0.008
 		phone_light.light_energy = 1.6 if fmod(_time, 0.8) < 0.4 else 0.2
 		if _ring_timer <= 0.0:
-			_ring_timer = 1.8
-			AudioManager.play_phone_ring()
+			_ring_timer = 1.9
+			if _phone_ring_3d:
+				_phone_ring_3d.play()
 
 	if _stage == Stage.FIND_ALCOHOL:
 		_despair_intensity = min(1.0, _despair_intensity + delta * 0.35)
@@ -489,6 +568,8 @@ func _update_prompt() -> void:
 		prompt_lbl.text = "[E] Contestar telefono"
 	elif id == "fridge" and _stage == Stage.FIND_ALCOHOL:
 		prompt_lbl.text = "[E] Abrir nevera y tomar alcohol"
+	elif id == "front_door":
+		prompt_lbl.text = "[E] Cerrar puerta" if _door_open else "[E] Abrir puerta"
 	else:
 		prompt_lbl.text = ""
 
@@ -504,6 +585,59 @@ func _try_interact() -> void:
 		_run_phone_call_sequence()
 	elif id == "fridge" and _stage == Stage.FIND_ALCOHOL:
 		_run_fridge_power_out_sequence()
+	elif id == "front_door":
+		_toggle_front_door()
+
+
+func _toggle_front_door() -> void:
+	if _front_door_mesh == null or _door_animating:
+		return
+	_door_animating = true
+	_door_open = not _door_open
+	AudioManager.play_door_creak(_door_open)
+	if _door_collision:
+		_door_collision.disabled = true
+
+	var target_yaw: float = DOOR_OPEN_ANGLE if _door_open else 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_front_door_mesh, "rotation:y", target_yaw, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	if _door_collider_pivot:
+		tw.tween_property(_door_collider_pivot, "rotation:y", target_yaw, 0.36).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw.finished.connect(func():
+		_door_animating = false
+		if not _door_open:
+			var dx: float = absf(player.global_position.x - DOOR_THRESHOLD_POS.x)
+			var dz: float = player.global_position.z - DOOR_THRESHOLD_POS.z
+			if dx < 0.72 and absf(dz) < 0.45:
+				player.global_position.z = DOOR_THRESHOLD_POS.z + (0.52 if dz >= 0.0 else -0.52)
+		if _door_collision:
+			_door_collision.disabled = false
+	)
+
+
+func _update_immersive_audio(delta: float) -> void:
+	var p: Vector3 = player.global_position
+	var in_house: bool = (p.x >= -22.6 and p.x <= 13.72 and p.z >= -12.7 and p.z <= 8.12)
+	var target_vol: float = -20.5
+	var target_cutoff: float = 720.0
+	if not in_house:
+		target_vol = -5.5
+		target_cutoff = 15500.0
+	elif _door_open:
+		var door_dist: float = p.distance_to(DOOR_THRESHOLD_POS)
+		var open_factor: float = clampf(1.0 - door_dist / 9.0, 0.0, 1.0)
+		target_vol = lerpf(-18.5, -9.0, open_factor)
+		target_cutoff = lerpf(1100.0, 7200.0, open_factor)
+
+	_rain_vol_db = lerpf(_rain_vol_db, target_vol, minf(1.0, delta * 6.0))
+	_rain_cutoff = lerpf(_rain_cutoff, target_cutoff, minf(1.0, delta * 6.0))
+	AudioManager.set_rain_occlusion(_rain_vol_db, _rain_cutoff)
+
+	if _phone_ring_3d:
+		if not in_house:
+			_phone_ring_3d.volume_db = -3.0 if _door_open else -8.0
+		else:
+			_phone_ring_3d.volume_db = 0.0
 
 
 func _start_phone_ringing() -> void:
@@ -516,6 +650,8 @@ func _start_phone_ringing() -> void:
 func _run_phone_call_sequence() -> void:
 	_stage = Stage.ON_CALL
 	prompt_lbl.text = ""
+	if _phone_ring_3d:
+		_phone_ring_3d.stop()
 	phone_node.position.x = _phone_base_x
 	phone_light.light_energy = 0.4
 	AudioManager.play_switch_click()
@@ -635,6 +771,15 @@ func _show_dialogue(speaker: String, text: String, is_urgent: bool, duration: fl
 	)
 
 
+func _exit_tree() -> void:
+	if _rain_audio:
+		_rain_audio.stop()
+	AudioManager.set_rain_occlusion(-80.0, 18000.0)
+
+
 func _finish_intro() -> void:
+	if _rain_audio:
+		_rain_audio.stop()
+	AudioManager.set_rain_occlusion(-80.0, 18000.0)
 	GameState.start_new_run(true)
 	get_tree().change_scene_to_file("res://scenes/main/main.tscn")
