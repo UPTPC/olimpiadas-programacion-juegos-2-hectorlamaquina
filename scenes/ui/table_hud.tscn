@@ -369,6 +369,15 @@ grow_vertical = 0
 text = "[WASD] Mover | [E] Interactuar | [F] Linterna | [Espacio] Sentarse"
 horizontal_alignment = 1
 
+[node name="DeathBlackout" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
 [node name="EndScreen" type="PanelContainer" parent="."]
 visible = false
 anchors_preset = 8

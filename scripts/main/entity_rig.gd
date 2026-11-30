@@ -14,6 +14,7 @@ var _eye_mat: StandardMaterial3D
 
 var _horns_group: Node3D
 var _extra_eyes_group: Node3D
+var _head_attach: BoneAttachment3D
 var _current_seal: int = 1
 var _talk_timer: float = 0.0
 var _twitch_timer: float = 4.5
@@ -63,9 +64,15 @@ func _on_dialogue_requested(_speaker: String, text: String, is_entity: bool) -> 
 
 
 func trigger_jumpscare() -> void:
-	_talk_timer = 1.1
+	_talk_timer = 1.4
 	if _anim_player and _anim_player.has_animation("jumpscare"):
 		_anim_player.play("jumpscare")
+
+
+func get_face_global_position() -> Vector3:
+	if _head_attach:
+		return _head_attach.global_position + Vector3(0.0, 0.07, 0.0)
+	return global_position + Vector3(0.0, 0.68, 0.0)
 
 
 func set_evolution(seal_level: int) -> void:
@@ -152,6 +159,7 @@ func _build_skeleton_and_meshes() -> void:
 	a_neck.add_child(_make_cyl(_skin_mat, 0.055, 0.085, 0.24, Vector3(0, 0.09, 0.01)))
 
 	var a_head := _attach("head")
+	_head_attach = a_head
 	var cranium := _make_sphere(_skin_mat, 0.115, Vector3(0, 0.08, 0.02))
 	cranium.scale = Vector3(0.76, 1.18, 0.98)
 	a_head.add_child(cranium)
@@ -263,29 +271,48 @@ func _build_animations() -> void:
 	])
 	lib.add_animation("lean_in", lean)
 
-	# Animacion JUMPSCARE (se abalanza hacia la camara con garras abiertas)
+	# Animacion JUMPSCARE (abre brazos, agarra al jugador por los hombros y sacude la cabeza)
 	var js := Animation.new()
-	js.length = 1.1
+	js.length = 1.45
 	_add_rot_track(js, "Skeleton3D:spine", [
 		[0.0, Vector3(0.0, 0, 0)],
-		[0.12, Vector3(0.45, 0, 0)],
-		[1.1, Vector3(0.48, 0, 0)],
+		[0.16, Vector3(0.32, 0, 0)],
+		[0.45, Vector3(0.18, 0, 0)],
+		[1.45, Vector3(0.25, 0, 0)],
 	])
 	_add_rot_track(js, "Skeleton3D:head", [
 		[0.0, Vector3(0.05, 0, 0)],
-		[0.12, Vector3(-0.15, 0.12, -0.18)],
-		[0.35, Vector3(-0.1, -0.14, 0.22)],
-		[1.1, Vector3(-0.12, 0.0, 0.0)],
+		[0.18, Vector3(-0.08, 0.0, -0.14)],
+		[0.42, Vector3(0.06, 0.22, 0.24)],
+		[0.68, Vector3(-0.08, -0.22, -0.24)],
+		[0.95, Vector3(0.08, 0.18, 0.20)],
+		[1.45, Vector3(0.0, 0.0, 0.0)],
 	])
 	_add_rot_track(js, "Skeleton3D:upperarm_l", [
 		[0.0, Vector3(-0.55, 0, 0.12)],
-		[0.14, Vector3(-1.65, 0.2, -0.1)],
-		[1.1, Vector3(-1.7, 0.2, -0.1)],
+		[0.16, Vector3(-1.45, 0.0, -0.45)],
+		[0.36, Vector3(-1.55, 0.45, 0.35)],
+		[0.85, Vector3(-1.50, 0.50, 0.40)],
+		[1.45, Vector3(-1.45, 0.45, 0.35)],
 	])
 	_add_rot_track(js, "Skeleton3D:upperarm_r", [
 		[0.0, Vector3(-0.55, 0, -0.12)],
-		[0.14, Vector3(-1.65, -0.2, 0.1)],
-		[1.1, Vector3(-1.7, -0.2, 0.1)],
+		[0.16, Vector3(-1.45, 0.0, 0.45)],
+		[0.36, Vector3(-1.55, -0.45, -0.35)],
+		[0.85, Vector3(-1.50, -0.50, -0.40)],
+		[1.45, Vector3(-1.50, -0.45, -0.35)],
+	])
+	_add_rot_track(js, "Skeleton3D:forearm_l", [
+		[0.0, Vector3(-0.65, 0, 0)],
+		[0.18, Vector3(-0.20, 0, 0)],
+		[0.38, Vector3(-0.95, 0.35, 0)],
+		[1.45, Vector3(-1.05, 0.35, 0)],
+	])
+	_add_rot_track(js, "Skeleton3D:forearm_r", [
+		[0.0, Vector3(-0.65, 0, 0)],
+		[0.18, Vector3(-0.20, 0, 0)],
+		[0.38, Vector3(-0.95, -0.35, 0)],
+		[1.45, Vector3(-1.05, -0.35, 0)],
 	])
 	lib.add_animation("jumpscare", js)
 

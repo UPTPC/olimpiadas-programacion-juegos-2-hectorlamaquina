@@ -84,14 +84,22 @@ func _animate_atmosphere(delta: float) -> void:
 	_lamp_time += delta
 	if _jumpscare_timer > 0.0:
 		_jumpscare_timer -= delta
-		camera.position = Vector3(randf_range(-0.045, 0.045), randf_range(-0.045, 0.045), 0.0)
+		camera.position = Vector3(randf_range(-0.04, 0.04), randf_range(-0.04, 0.04), 0.0)
 		overhead_light.light_color = Color(1.0, 0.12, 0.12)
-		overhead_light.light_energy = 8.0 if randf() > 0.35 else 1.5
+		overhead_light.light_energy = 9.0 if randf() > 0.3 else 1.5
 		if entity_node:
-			var target_pos: Vector3 = camera.global_position + (-camera.global_transform.basis.z * 0.56) + Vector3(0.0, -0.34, 0.0)
+			var cam_fwd: Vector3 = -head.global_transform.basis.z
+			cam_fwd.y = 0.0
+			if cam_fwd.length_squared() < 0.001:
+				cam_fwd = Vector3.FORWARD
+			cam_fwd = cam_fwd.normalized()
+			var target_pos: Vector3 = camera.global_position + cam_fwd * 0.54 + Vector3(0.0, -0.70, 0.0)
 			entity_node.global_position = entity_node.global_position.lerp(target_pos, delta * 18.0)
 			var to_cam: Vector3 = camera.global_position - entity_node.global_position
 			entity_node.rotation.y = atan2(to_cam.x, to_cam.z)
+			if entity_rig and entity_rig.has_method("get_face_global_position"):
+				camera.look_at(entity_rig.get_face_global_position(), Vector3.UP)
+				camera.rotate_object_local(Vector3.FORWARD, sin(_lamp_time * 32.0) * 0.15)
 		return
 
 	if GameState.power_on:
@@ -238,6 +246,7 @@ func _on_round_started(_seal: int, _target: int) -> void:
 	_jumpscare_timer = 0.0
 	camera.fov = 72.0
 	camera.position = Vector3.ZERO
+	camera.rotation = Vector3.ZERO
 	overhead_light.light_color = Color(1, 0.88, 0.7)
 	if entity_node:
 		entity_node.position = Vector3(0.0, 1.05, -1.25)
@@ -246,9 +255,9 @@ func _on_round_started(_seal: int, _target: int) -> void:
 func _on_game_over(won: bool, _reason: String, _seal: int, _shards: int) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if not won:
-		_jumpscare_timer = 1.15
+		_jumpscare_timer = 1.45
 		AudioManager.play_jumpscare_scream()
 		if entity_rig and entity_rig.has_method("trigger_jumpscare"):
 			entity_rig.trigger_jumpscare()
 		var tw := create_tween()
-		tw.tween_property(camera, "fov", 48.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw.tween_property(camera, "fov", 46.0, 0.18).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
