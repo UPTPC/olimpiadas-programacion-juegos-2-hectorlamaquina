@@ -6,7 +6,7 @@ const SAVE_PATH := "user://save_data.json"
 const UPGRADE_DEFS: Dictionary = {
 	"max_soul": {
 		"title": "Vaso del Alma",
-		"desc": "+1 Alma maxima al iniciar partida.",
+		"desc": "+25 Vida maxima al iniciar partida.",
 		"max_level": 2,
 		"costs": [25, 55],
 	},
@@ -46,6 +46,7 @@ var shards: int = 0
 var best_seal: int = 1
 var runs_played: int = 0
 var runs_won: int = 0
+var tutorial_completed: bool = false
 var upgrades: Dictionary = {
 	"max_soul": 0,
 	"max_sanity": 0,
@@ -112,6 +113,7 @@ func save_data() -> void:
 		"best_seal": best_seal,
 		"runs_played": runs_played,
 		"runs_won": runs_won,
+		"tutorial_completed": tutorial_completed,
 		"upgrades": upgrades,
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -136,6 +138,7 @@ func load_data() -> void:
 	best_seal = int(data.get("best_seal", 1))
 	runs_played = int(data.get("runs_played", 0))
 	runs_won = int(data.get("runs_won", 0))
+	tutorial_completed = bool(data.get("tutorial_completed", false))
 	var saved_upg: Variant = data.get("upgrades", {})
 	if saved_upg is Dictionary:
 		for key in upgrades.keys():

@@ -40,6 +40,6 @@
   - Batería limitada de la linterna recargable.
 - [x] **Reglas especiales por Sello:** Cada Sello añade una maldición de mesa distinta para obligar a cambiar de estrategia.
 
-### Fase 4 — Pulido, Despliegue Web y Entrega Final
-- [ ] **Exportación Web (HTML5)** desde Godot 4.7.2 y despliegue en la rama `produccion` para que los jueces puedan jugarlo directo en el navegador.
-- [ ] **Pruebas y Documentación Técnica:** Diagrama de arquitectura, guía de juego y revisión final de `main`.
+### Fase 4 — Pulido, Despliegue Web y Entrega Final (En curso — Documentación y Pruebas Listas)
+- [ ] **Exportación Web (HTML5)** desde Godot 4.7.2 y despliegue en la rama `produccion` (`export_presets.cfg` preconfigurado; pendiente instalar Export Templates `4.7.2.stable` y exportar `builds/web/index.html`).
+- [x] **Pruebas y Documentación Técnica:** Suite automatizada en `scenes/tests/test_runner.tscn`, diagrama de arquitectura en `docs/ARCHITECTURE.md`, guía de juego en `docs/HOW_TO_PLAY.md` y `README.md` actualizado.

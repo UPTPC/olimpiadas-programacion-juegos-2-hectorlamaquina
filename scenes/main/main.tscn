@@ -1,18 +1,26 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/ui/table_hud.tscn" id="2_hud"]
 [ext_resource type="Script" path="res://scripts/main/table_dice_manager.gd" id="3_dice"]
+[ext_resource type="Script" path="res://scripts/main/room_visuals.gd" id="4_vis"]
+[ext_resource type="Script" path="res://scripts/main/entity_rig.gd" id="5_ent"]
+[ext_resource type="Script" path="res://scripts/main/shadow_rig.gd" id="6_shd"]
 
 [sub_resource type="Environment" id="Environment_horror"]
 background_mode = 1
-background_color = Color(0.015, 0.015, 0.025, 1)
+background_color = Color(0.008, 0.008, 0.012, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.08, 0.08, 0.12, 1)
-ambient_light_energy = 0.35
+ambient_light_color = Color(0.05, 0.055, 0.08, 1)
+ambient_light_energy = 0.16
+tonemap_mode = 3
+tonemap_exposure = 1.15
+glow_enabled = true
+glow_intensity = 0.65
+glow_bloom = 0.18
 fog_enabled = true
-fog_light_color = Color(0.03, 0.03, 0.05, 1)
-fog_density = 0.075
+fog_light_color = Color(0.018, 0.02, 0.03, 1)
+fog_density = 0.085
 
 [sub_resource type="StandardMaterial3D" id="Mat_wall"]
 albedo_color = Color(0.11, 0.1, 0.12, 1)
@@ -73,6 +81,9 @@ script = ExtResource("1_main")
 environment = SubResource("Environment_horror")
 
 [node name="Room" type="Node3D" parent="."]
+
+[node name="RoomVisuals" type="Node3D" parent="Room"]
+script = ExtResource("4_vis")
 
 [node name="Floor" type="CSGBox3D" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
@@ -150,10 +161,11 @@ size = Vector3(0.1, 0.74, 0.1)
 material = SubResource("Mat_wood")
 
 [node name="CandleLight" type="OmniLight3D" parent="Room/Table"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.58, 0.96, -0.22)
-light_color = Color(1, 0.62, 0.25, 1)
-light_energy = 1.2
-omni_range = 2.8
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 1.03, -0.24)
+light_color = Color(1, 0.58, 0.2, 1)
+light_energy = 1.45
+shadow_enabled = true
+omni_range = 3.2
 
 [node name="TableInteract" type="StaticBody3D" parent="Room/Table"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
@@ -168,24 +180,8 @@ script = ExtResource("3_dice")
 [node name="Entity" type="Node3D" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -1.25)
 
-[node name="Torso" type="CSGBox3D" parent="Room/Entity"]
-size = Vector3(0.65, 0.95, 0.35)
-material = SubResource("Mat_entity")
-
-[node name="Head" type="CSGSphere3D" parent="Room/Entity"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0)
-radius = 0.24
-material = SubResource("Mat_entity")
-
-[node name="EyeLeft" type="CSGSphere3D" parent="Room/Entity"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, 0.7, 0.21)
-radius = 0.032
-material = SubResource("Mat_eye")
-
-[node name="EyeRight" type="CSGSphere3D" parent="Room/Entity"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 0.7, 0.21)
-radius = 0.032
-material = SubResource("Mat_eye")
+[node name="Rig" type="Node3D" parent="Room/Entity"]
+script = ExtResource("5_ent")
 
 [node name="FuseBox" type="StaticBody3D" parent="Room"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.82, 1.45, -0.4)
@@ -247,19 +243,8 @@ metadata/interact_id = "shadow"
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Room/CornerShadow"]
 shape = SubResource("Box_shadow")
 
-[node name="ShadowBody" type="CSGBox3D" parent="Room/CornerShadow"]
-size = Vector3(0.55, 2.0, 0.32)
-material = SubResource("Mat_entity")
-
-[node name="ShadowEyeL" type="CSGSphere3D" parent="Room/CornerShadow"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.75, 0.16)
-radius = 0.025
-material = SubResource("Mat_eye")
-
-[node name="ShadowEyeR" type="CSGSphere3D" parent="Room/CornerShadow"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.75, 0.16)
-radius = 0.025
-material = SubResource("Mat_eye")
+[node name="ShadowRig" type="Node3D" parent="Room/CornerShadow"]
+script = ExtResource("6_shd")
 
 [node name="Player" type="CharacterBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 1.15)

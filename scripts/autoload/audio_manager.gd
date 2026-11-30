@@ -106,3 +106,10 @@ func play_tape_static() -> void:
 
 func play_shadow_banish() -> void:
 	_play_burst(0.26, 520.0, 95.0, 0.50)
+
+
+func play_voice_blip(is_entity: bool) -> void:
+	if is_entity:
+		_play_burst(0.055, 88.0, 62.0, 0.25)
+	else:
+		_play_burst(0.04, 290.0, 240.0, 0.12)
