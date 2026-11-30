@@ -188,10 +188,9 @@ size = Vector3(0.1, 0.74, 0.1)
 material = SubResource("Mat_wood")
 
 [node name="CandleLight" type="OmniLight3D" parent="Room/Table"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 1.03, -0.24)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.66, 1.02, -0.26)
 light_color = Color(1, 0.58, 0.2, 1)
-light_energy = 1.45
-shadow_enabled = true
+light_energy = 1.4
 omni_range = 3.2
 
 [node name="PropDie1" type="MeshInstance3D" parent="Room/Table"]

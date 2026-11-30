@@ -129,28 +129,34 @@ func _build_table_details(table: Node, mat_felt: Material, mat_brass: Material) 
 	mat_mesh.position = Vector3(0.0, 0.835, 0.02)
 	table.add_child(mat_mesh)
 
-	# Candelabro real CC0 (Poly Haven) + llama emisiva
-	var candle_scene := load("res://assets/models/furniture/brass_candleholders/brass_candleholders.gltf") as PackedScene
-	if candle_scene:
-		var ch := candle_scene.instantiate() as Node3D
-		ch.position = Vector3(-0.62, 0.83, -0.24)
-		ch.scale = Vector3.ONE * 0.72
-		table.add_child(ch)
-	else:
-		var holder := MeshInstance3D.new()
-		var holder_cyl := CylinderMesh.new()
-		holder_cyl.top_radius = 0.055
-		holder_cyl.bottom_radius = 0.075
-		holder_cyl.height = 0.025
-		holder.mesh = holder_cyl
-		holder.material_override = mat_brass
-		holder.position = Vector3(-0.62, 0.842, -0.24)
-		table.add_child(holder)
+	# Candelabro simple de laton + vela de cera + llama emisiva (sin estorbar la mesa)
+	var holder := MeshInstance3D.new()
+	var holder_cyl := CylinderMesh.new()
+	holder_cyl.top_radius = 0.048
+	holder_cyl.bottom_radius = 0.068
+	holder_cyl.height = 0.022
+	holder.mesh = holder_cyl
+	holder.material_override = mat_brass
+	holder.position = Vector3(-0.66, 0.841, -0.26)
+	table.add_child(holder)
+
+	var wax := MeshInstance3D.new()
+	var wax_cyl := CylinderMesh.new()
+	wax_cyl.top_radius = 0.022
+	wax_cyl.bottom_radius = 0.026
+	wax_cyl.height = 0.11
+	wax.mesh = wax_cyl
+	var wax_mat := StandardMaterial3D.new()
+	wax_mat.albedo_color = Color(0.84, 0.78, 0.65)
+	wax_mat.roughness = 0.65
+	wax.material_override = wax_mat
+	wax.position = Vector3(-0.66, 0.905, -0.26)
+	table.add_child(wax)
 
 	var flame := MeshInstance3D.new()
 	var flame_mesh := SphereMesh.new()
-	flame_mesh.radius = 0.012
-	flame_mesh.height = 0.038
+	flame_mesh.radius = 0.011
+	flame_mesh.height = 0.032
 	flame.mesh = flame_mesh
 	var flame_mat := StandardMaterial3D.new()
 	flame_mat.albedo_color = Color(1.0, 0.75, 0.25)
@@ -158,7 +164,7 @@ func _build_table_details(table: Node, mat_felt: Material, mat_brass: Material) 
 	flame_mat.emission = Color(1.0, 0.55, 0.12)
 	flame_mat.emission_energy_multiplier = 4.5
 	flame.material_override = flame_mat
-	flame.position = Vector3(-0.62, 1.03, -0.24)
+	flame.position = Vector3(-0.66, 0.975, -0.26)
 	table.add_child(flame)
 
 

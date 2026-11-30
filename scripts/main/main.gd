@@ -258,7 +258,7 @@ func _apply_graphics_quality() -> void:
 		we.environment.glow_enabled = SaveManager.graphics_quality >= 1
 		we.environment.fog_enabled = SaveManager.graphics_quality >= 1
 		overhead_light.shadow_enabled = SaveManager.graphics_quality >= 1
-		candle_light.shadow_enabled = SaveManager.graphics_quality >= 2
+		candle_light.shadow_enabled = false
 
 
 func _on_round_started(_seal: int, _target: int) -> void:

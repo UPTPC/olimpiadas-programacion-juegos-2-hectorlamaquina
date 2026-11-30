@@ -61,6 +61,7 @@ func _ready() -> void:
 
 	_setup_house_asset()
 	_setup_exterior_neighborhood()
+	_setup_exterior_bounds()
 	_setup_animated_grass()
 	_setup_rain_particles()
 
@@ -130,52 +131,99 @@ func _setup_house_asset() -> void:
 
 func _process_house_node(node: Node, grass_mat: ShaderMaterial, road_mat: StandardMaterial3D) -> void:
 	var p_name: String = node.get_parent().name if node.get_parent() != null else ""
+	if node.name in ["Arboles_001", "Muro"]:
+		if node is Node3D:
+			(node as Node3D).visible = false
+		return
+
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if p_name == "grass":
 			mi.material_override = grass_mat
 		elif mi.name.begins_with("Carretera"):
 			mi.material_override = road_mat
+			mi.create_trimesh_collision()
 		elif mi.name != "Puerta" and mi.name != "Puerta_R_001":
-			if p_name in ["Colision", "Casa", "Mesas", "Sillones", "Estanterias", "Vecindario", "Lavanderia", "Baño"]:
+			var should_collide: bool = (
+				mi.name == "Casa"
+				or mi.name == "Refrigerador"
+				or mi.name.begins_with("Pared")
+				or mi.name.begins_with("Piso")
+				or mi.name.begins_with("Marco")
+				or mi.name == "Estufa"
+				or p_name in ["Colision", "Casa", "Mesas", "Sillones", "Estanterias", "Lavanderia", "Baño", "Television ", "Libreros"]
+			)
+			if should_collide:
 				mi.create_trimesh_collision()
 	for c in node.get_children():
 		_process_house_node(c, grass_mat, road_mat)
 
 
 func _setup_exterior_neighborhood() -> void:
-	# Casas vecinas reales usando el shell exterior de Abandoned_House.glb a lo largo de la calle
-	var house_scene := load("res://assets/models/house/Abandoned_House.glb") as PackedScene
-	var lamp_scene := load("res://assets/models/exterior/industrial_wall_lamp/industrial_wall_lamp.gltf") as PackedScene
-	if house_scene:
-		var neighbor_configs: Array[Array] = [
-			[Vector3(-12.0, 0.19, 126.0), 0.0],
-			[Vector3(82.0, 0.19, 126.0), 0.0],
-			[Vector3(-34.0, 0.19, -70.0), PI],
-		]
-		for cfg in neighbor_configs:
-			var inst := house_scene.instantiate() as Node3D
-			inst.position = cfg[0]
-			inst.rotation.y = cfg[1]
-			_keep_only_house_shell(inst)
-			exterior_world.add_child(inst)
+	# Casas vecinas ligeras (evita duplicar 13MB x 3 en VRAM para mantener 60 FPS)
+	var wall_mat := StandardMaterial3D.new()
+	wall_mat.albedo_color = Color(0.28, 0.25, 0.23)
+	wall_mat.albedo_texture = load("res://assets/textures/concrete_wall_005/Diffuse.jpg") as Texture2D
+	wall_mat.roughness = 0.9
+	wall_mat.uv1_triplanar = true
 
-		# Luces calidas en ventanas de las casas vecinas
-		for wpos in [Vector3(-47.0, 2.2, 6.0), Vector3(47.0, 2.2, 6.0), Vector3(0.0, 2.2, 46.0)]:
-			var wl := OmniLight3D.new()
-			wl.position = wpos
-			wl.light_color = Color(1.0, 0.72, 0.36)
-			wl.light_energy = 2.8
-			wl.omni_range = 12.0
-			exterior_world.add_child(wl)
+	var roof_mat := StandardMaterial3D.new()
+	roof_mat.albedo_color = Color(0.18, 0.12, 0.09)
+	roof_mat.albedo_texture = load("res://assets/textures/dark_wooden_planks/Diffuse.jpg") as Texture2D
+	roof_mat.roughness = 0.85
+	roof_mat.uv1_triplanar = true
+
+	var win_mat := StandardMaterial3D.new()
+	win_mat.albedo_color = Color(1.0, 0.78, 0.38)
+	win_mat.emission_enabled = true
+	win_mat.emission = Color(1.0, 0.68, 0.28)
+	win_mat.emission_energy_multiplier = 2.2
+
+	var neighbor_spots: Array[Array] = [
+		[Vector3(-28.0, 0.0, 2.0), 0.0],
+		[Vector3(30.0, 0.0, 2.0), 0.0],
+		[Vector3(-12.0, 0.0, 42.0), PI],
+		[Vector3(14.0, 0.0, 42.0), PI],
+	]
+	for cfg in neighbor_spots:
+		var nh := Node3D.new()
+		nh.position = cfg[0]
+		nh.rotation.y = cfg[1]
+		exterior_world.add_child(nh)
+
+		var body := MeshInstance3D.new()
+		var bmesh := BoxMesh.new()
+		bmesh.size = Vector3(13.0, 6.2, 11.0)
+		body.mesh = bmesh
+		body.material_override = wall_mat
+		body.position = Vector3(0, 2.9, 0)
+		nh.add_child(body)
+
+		var roof := MeshInstance3D.new()
+		var rmesh := PrismMesh.new()
+		rmesh.size = Vector3(14.0, 3.2, 12.0)
+		roof.mesh = rmesh
+		roof.material_override = roof_mat
+		roof.position = Vector3(0, 7.6, 0)
+		nh.add_child(roof)
+
+		for wx in [-3.2, 3.2]:
+			var win := MeshInstance3D.new()
+			var wmesh := BoxMesh.new()
+			wmesh.size = Vector3(2.2, 1.8, 0.15)
+			win.mesh = wmesh
+			win.material_override = win_mat
+			win.position = Vector3(wx, 2.8, 5.52)
+			nh.add_child(win)
 
 	# Postes con faroles (industrial_wall_lamp.gltf) iluminando la calle mojada
+	var lamp_scene := load("res://assets/models/exterior/industrial_wall_lamp/industrial_wall_lamp.gltf") as PackedScene
 	var pole_mat := StandardMaterial3D.new()
 	pole_mat.albedo_color = Color(0.10, 0.11, 0.12)
 	pole_mat.metallic = 0.85
 	pole_mat.roughness = 0.45
 
-	for lx in [-16.0, -2.0, 12.0, 26.0]:
+	for lx in [-14.0, 0.0, 14.0]:
 		var post := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
 		cyl.top_radius = 0.08
@@ -189,24 +237,38 @@ func _setup_exterior_neighborhood() -> void:
 		if lamp_scene:
 			var lamp := lamp_scene.instantiate() as Node3D
 			lamp.position = Vector3(lx, 4.2, 21.3)
-			lamp.scale = Vector3.ONE * 1.6
+			lamp.scale = Vector3.ONE * 1.5
 			exterior_world.add_child(lamp)
 
 		var spot := SpotLight3D.new()
 		spot.position = Vector3(lx, 4.1, 21.3)
 		spot.rotation_degrees = Vector3(-82.0, 0.0, 0.0)
 		spot.light_color = Color(1.0, 0.82, 0.52)
-		spot.light_energy = 9.0
+		spot.light_energy = 8.5
 		spot.spot_range = 16.0
 		spot.spot_angle = 52.0
 		exterior_world.add_child(spot)
 
 
-func _keep_only_house_shell(node: Node) -> void:
-	for c in node.get_children():
-		if c.name in ["Casa", "Ventanas", "Lamparas"]:
-			continue
-		c.queue_free()
+func _setup_exterior_bounds() -> void:
+	# Paredes invisibles alrededor de la casa, patio y calle para no andar infinitamente
+	var bounds := StaticBody3D.new()
+	bounds.name = "ExteriorBounds"
+	exterior_world.add_child(bounds)
+
+	var walls: Array[Array] = [
+		[Vector3(2.0, 2.5, -16.0), Vector3(44.0, 8.0, 0.6)],
+		[Vector3(2.0, 2.5, 24.5), Vector3(44.0, 8.0, 0.6)],
+		[Vector3(-18.5, 2.5, 4.0), Vector3(0.6, 8.0, 42.0)],
+		[Vector3(22.5, 2.5, 4.0), Vector3(0.6, 8.0, 42.0)],
+	]
+	for w in walls:
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = w[1]
+		cs.shape = box
+		cs.position = w[0]
+		bounds.add_child(cs)
 
 
 func _setup_animated_grass() -> void:
@@ -222,9 +284,9 @@ func _setup_animated_grass() -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = grass_mesh
-		mm.instance_count = 140
+		mm.instance_count = 64
 		for i in range(mm.instance_count):
-			var px: float = randf_range(-18.0, 24.0)
+			var px: float = randf_range(-16.0, 20.0)
 			var pz: float = randf_range(10.5, 20.5)
 			var xf := Transform3D(Basis(Vector3.UP, randf() * TAU).scaled(Vector3.ONE * randf_range(0.9, 1.5)), Vector3(px, -0.35, pz))
 			mm.set_instance_transform(i, xf)
@@ -238,7 +300,7 @@ func _setup_animated_grass() -> void:
 		var mm2 := MultiMesh.new()
 		mm2.transform_format = MultiMesh.TRANSFORM_3D
 		mm2.mesh = fern_mesh
-		mm2.instance_count = 36
+		mm2.instance_count = 16
 		for i in range(mm2.instance_count):
 			var px: float = randf_range(-14.0, 20.0)
 			var pz: float = randf_range(10.0, 19.0)
@@ -271,8 +333,8 @@ func _find_mesh_in(n: Node) -> Mesh:
 
 func _setup_rain_particles() -> void:
 	var rain := GPUParticles3D.new()
-	rain.amount = 1400
-	rain.lifetime = 1.2
+	rain.amount = 520
+	rain.lifetime = 1.15
 	rain.visibility_aabb = AABB(Vector3(-30, -10, -15), Vector3(60, 25, 50))
 	rain.position = Vector3(4.0, 9.0, 20.0)
 

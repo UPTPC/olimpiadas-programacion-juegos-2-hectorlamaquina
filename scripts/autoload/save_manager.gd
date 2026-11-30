@@ -103,12 +103,10 @@ func apply_settings() -> void:
 	var vp := get_viewport()
 	if vp:
 		match graphics_quality:
-			0:
+			0, 1:
 				vp.msaa_3d = Viewport.MSAA_DISABLED
-			1:
-				vp.msaa_3d = Viewport.MSAA_2X
 			_:
-				vp.msaa_3d = Viewport.MSAA_4X
+				vp.msaa_3d = Viewport.MSAA_2X
 
 
 func get_upgrade_level(id: String) -> int:
