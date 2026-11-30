@@ -9,11 +9,19 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
-	var mat := ShaderMaterial.new()
-	mat.shader = VOID_SHADER
-	mat.set_shader_parameter("corruption", 0.55)
-	mat.set_shader_parameter("base_color", Vector3(0.012, 0.012, 0.016))
-	mat.set_shader_parameter("vein_color", Vector3(0.35, 0.45, 0.75))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.08, 0.08, 0.11)
+	mat.albedo_texture = load("res://assets/textures/shadow_bark/Diffuse.jpg") as Texture2D
+	mat.normal_enabled = true
+	mat.normal_texture = load("res://assets/textures/shadow_bark/nor_gl.jpg") as Texture2D
+	mat.normal_scale = 1.6
+	mat.roughness_texture = load("res://assets/textures/shadow_bark/Rough.jpg") as Texture2D
+	mat.roughness = 1.0
+	mat.uv1_scale = Vector3(1.5, 1.5, 1.5)
+	mat.uv1_triplanar = true
+	mat.emission_enabled = true
+	mat.emission = Color(0.08, 0.12, 0.24)
+	mat.emission_energy_multiplier = 0.35
 
 	var eye_mat := StandardMaterial3D.new()
 	eye_mat.albedo_color = Color(0.82, 0.9, 1.0)
